@@ -339,4 +339,682 @@
   <div id="editLogModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
     <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl animate-fade">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">ت
+        <h3 class="text-base font-bold">تعديل الحركة</h3>
+        <button onclick="closeModal('editLogModal')" class="text-slate-400 text-lg font-bold">✕</button>
+      </div>
+      <input type="hidden" id="editLogId" />
+      <div class="space-y-2.5">
+        <select id="editLogType" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-semibold outline-none">
+          <option value="صرف">صرف</option>
+          <option value="إضافة">إضافة</option>
+        </select>
+        <input id="editLogQty" type="number" step="any" min="0.01" placeholder="الكمية" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-bold outline-none" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="saveLogEdit()" class="ios-btn flex-1 py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-bold">حفظ التعديل</button>
+        <button onclick="closeModal('editLogModal')" class="ios-btn px-4 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 text-sm font-semibold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="importPreviewModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto animate-fade">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">معاينة استيراد الإكسل</h3>
+        <button onclick="closeModal('importPreviewModal')" class="text-slate-400 text-lg font-bold">✕</button>
+      </div>
+      <div id="importPreviewSummary" class="text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-2xl p-3"></div>
+      <div id="importPreviewList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+      <div class="space-y-1.5 text-xs">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="importMode" value="merge" checked />
+          <span>تحديث ودمج مع المخزن الحالي (الأفضل)</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="radio" name="importMode" value="replace" />
+          <span class="text-rose-600 dark:text-rose-400 font-semibold">استبدال المخزن بالكامل</span>
+        </label>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="confirmExcelImport()" class="ios-btn flex-1 py-2.5 rounded-2xl bg-emerald-600 text-white text-sm font-bold">تأكيد الاستيراد</button>
+        <button onclick="closeModal('importPreviewModal')" class="ios-btn px-4 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 text-sm font-semibold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="whatsappModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl animate-fade">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">مشاركة تقرير واتساب</h3>
+        <button onclick="closeModal('whatsappModal')" class="text-slate-400 text-lg font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="shareWhatsapp('short')" class="ios-btn py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold">⚠️ النواقص فقط</button>
+        <button onclick="shareWhatsapp('full')" class="ios-btn py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-bold">📋 ملخص المخزن الكامل</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-lg"></div>
+
+  <script>
+    const KEY_ITEMS = 'jaradi_earthing_v1_items';
+    const KEY_LOGS = 'jaradi_earthing_v1_logs';
+    const KEY_ARCHIVE = 'jaradi_earthing_v1_archive';
+    const KEY_THEME = 'jaradi_earthing_v1_theme';
+
+    const DEFAULT_ITEMS = [
+      { id: 1, name: 'كلامب 1 مسمار', category: 'كلامبات', qty: 315, unit: 'قطعة', min: 30 },
+      { id: 2, name: 'كلامب U حديد (رف)', category: 'كلامبات', qty: 432, unit: 'قطعة', min: 40 },
+      { id: 3, name: 'جلبة 5/8 (رف)', category: 'جلب', qty: 87, unit: 'قطعة', min: 15 },
+      { id: 4, name: 'جلبة 3/4 ق (رف)', category: 'جلب', qty: 244, unit: 'قطعة', min: 25 },
+      { id: 5, name: 'كلامب U شعبي', category: 'كلامبات', qty: 10, unit: 'قطعة', min: 5 },
+      { id: 6, name: 'كلامب 1 مسمار الشعبي', category: 'كلامبات', qty: 98, unit: 'قطعة', min: 15 },
+      { id: 7, name: 'شجرة', category: 'إكسسوارات', qty: 9, unit: 'قطعة', min: 5 },
+      { id: 8, name: 'قاعدة', category: 'إكسسوارات', qty: 4, unit: 'قطعة', min: 3 },
+      { id: 9, name: 'كلامب هرم', category: 'كلامبات', qty: 100, unit: 'قطعة', min: 15 },
+      { id: 10, name: 'جلبة طويلة (رف)', category: 'جلب', qty: 270, unit: 'قطعة', min: 25 },
+      { id: 11, name: 'بوتقة', category: 'لحام', qty: 2, unit: 'قطعة', min: 2 },
+      { id: 12, name: 'حربة فيرس أصل', category: 'حراب', qty: 178, unit: 'قطعة', min: 20 },
+      { id: 13, name: 'حربة فيرس H', category: 'حراب', qty: 271, unit: 'قطعة', min: 25 },
+      { id: 14, name: 'تيست لينك', category: 'إكسسوارات', qty: 30, unit: 'قطعة', min: 10 },
+      { id: 15, name: 'غرف PVC', category: 'غرف', qty: 36, unit: 'قطعة', min: 10 }
+    ];
+
+    let items = [], logs = [], archive = [];
+    let activeCategory = 'الكل', currentAdjustType = 'out', pendingExcelRows = [];
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : fallback;
+      } catch (e) { return fallback; }
+    }
+
+    function saveAll() {
+      try {
+        localStorage.setItem(KEY_ITEMS, JSON.stringify(items));
+        localStorage.setItem(KEY_LOGS, JSON.stringify(logs));
+        localStorage.setItem(KEY_ARCHIVE, JSON.stringify(archive));
+      } catch (e) { console.error(e); }
+    }
+
+    function getTodayDate() { return new Date().toLocaleDateString('ar-EG'); }
+    function getNowTime() { return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(KEY_THEME, isDark ? 'dark' : 'light');
+      document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function showModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+    function switchTab(tabName) {
+      ['dashboard', 'inventory', 'ai', 'logs', 'archive'].forEach(name => {
+        document.getElementById('tab-' + name)?.classList.toggle('hidden', name !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('active-tab', active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('dark:text-slate-400', !active);
+      });
+      renderAll();
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderInventory();
+      renderLogs();
+      renderArchive();
+    }
+
+    function renderDashboard() {
+      const totalQty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      const todayStr = getTodayDate();
+      const todayLogs = logs.filter(l => l.date === todayStr);
+      const todayOut = todayLogs.filter(l => l.type === 'صرف').reduce((s, l) => s + (Number(l.qty) || 0), 0);
+
+      document.getElementById('kpiTotalQty').textContent = totalQty.toLocaleString('en-US');
+      document.getElementById('kpiTotalItems').textContent = `${items.length} صنف مسجل`;
+      document.getElementById('kpiTodayLogs').textContent = logs.length;
+      document.getElementById('kpiTodayOut').textContent = `منصرف اليوم: ${todayOut}`;
+
+      const lowItems = items.filter(i => (Number(i.qty) || 0) <= (Number(i.min) || 0));
+      document.getElementById('lowStockBadge').textContent = lowItems.length;
+      const lowBox = document.getElementById('lowStockList');
+      lowBox.innerHTML = lowItems.length === 0
+        ? `<div class="text-xs text-slate-500 text-center py-3">كل الأصناف في وضع آمن حالياً ✅</div>`
+        : lowItems.map(i => `
+          <div class="flex items-center justify-between bg-rose-50/70 dark:bg-rose-500/10 rounded-2xl px-3 py-2">
+            <div>
+              <div class="text-xs font-bold">${i.name}</div>
+              <div class="text-[11px] text-rose-600 dark:text-rose-400">المتبقي: ${i.qty} ${i.unit || 'قطعة'}</div>
+            </div>
+            <button onclick="quickAdjust(${i.id}, 10)" class="ios-btn px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">+10</button>
+          </div>
+        `).join('');
+
+      const recentBox = document.getElementById('recentLogsList');
+      recentBox.innerHTML = logs.length === 0
+        ? `<div class="text-xs text-slate-500 text-center py-3">لا توجد حركات مسجلة بعد</div>`
+        : logs.slice(0, 5).map(l => {
+          const isOut = l.type === 'صرف';
+          return `
+            <div class="flex items-center justify-between bg-slate-100/70 dark:bg-slate-800/60 rounded-2xl px-3 py-2">
+              <div>
+                <div class="text-xs font-bold">${l.itemName}</div>
+                <div class="text-[10px] text-slate-500">${l.date} • ${l.time}</div>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-xl ${isOut ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">
+                ${isOut ? '-' : '+'}${l.qty}
+              </span>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function renderInventory() {
+      const cats = ['الكل', ...new Set(items.map(i => i.category || 'عام'))];
+      document.getElementById('categoryFilter').innerHTML = cats.map(c => `
+        <button onclick="setCategory('${c.replace(/'/g, "\\'")}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${activeCategory === c ? 'bg-blue-600 text-white shadow-sm' : 'glass text-slate-600 dark:text-slate-300'}">${c}</button>
+      `).join('');
+
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const filtered = items.filter(i => (activeCategory === 'الكل' || (i.category || 'عام') === activeCategory) && (!q || i.name.toLowerCase().includes(q)));
+      const list = document.getElementById('inventoryList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="glass rounded-3xl p-6 text-center text-sm text-slate-500">لا توجد أصناف مطابقة</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(i => {
+        const low = (Number(i.qty) || 0) <= (Number(i.min) || 0);
+        return `
+          <div class="glass rounded-3xl p-3.5 shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-bold truncate">${i.name}</span>
+                ${low ? '<span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">ناقص</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                الرصيد: <strong class="text-slate-900 dark:text-white text-xs">${i.qty}</strong> ${i.unit || 'قطعة'}
+              </div>
+              <div class="flex items-center gap-2 mt-2">
+                <button onclick="openEditItemModal(${i.id})" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">✏️ تعديل</button>
+                <button onclick="deleteItem(${i.id})" class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">🗑️ حذف</button>
+                <button onclick="openAdjustModal(${i.id})" class="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">± كمية</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="quickAdjust(${i.id}, -1)" class="ios-btn w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 font-extrabold text-lg">−</button>
+              <button onclick="quickAdjust(${i.id}, 1)" class="ios-btn w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-extrabold text-lg">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setCategory(cat) { activeCategory = cat; renderInventory(); }
+
+    function recordLog(item, type, qty, before, after) {
+      logs.unshift({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        itemId: item.id, itemName: item.name, type,
+        qty: Number(qty), before: Number(before), after: Number(after),
+        date: getTodayDate(), time: getNowTime()
+      });
+    }
+
+    function quickAdjust(itemId, delta) {
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      const before = Number(item.qty) || 0;
+      const amount = Math.abs(delta);
+      if (delta < 0 && before < amount) { showToast('الرصيد لا يكفي للخصم'); return; }
+      const after = Number((before + delta).toFixed(2));
+      item.qty = after;
+      recordLog(item, delta < 0 ? 'صرف' : 'إضافة', amount, before, after);
+      saveAll(); renderAll();
+      showToast(`${delta < 0 ? 'تم صرف' : 'تم إضافة'} ${amount} من ${item.name}`);
+    }
+
+    function openAddItemModal() {
+      document.getElementById('itemModalTitle').textContent = 'إضافة صنف جديد';
+      document.getElementById('editItemId').value = '';
+      document.getElementById('itemNameInput').value = '';
+      document.getElementById('itemCatInput').value = 'عام';
+      document.getElementById('itemUnitInput').value = 'قطعة';
+      document.getElementById('itemQtyInput').value = '';
+      document.getElementById('itemMinInput').value = '10';
+      showModal('itemModal');
+    }
+
+    function openEditItemModal(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('itemModalTitle').textContent = 'تعديل الصنف';
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('itemNameInput').value = item.name;
+      document.getElementById('itemCatInput').value = item.category || 'عام';
+      document.getElementById('itemUnitInput').value = item.unit || 'قطعة';
+      document.getElementById('itemQtyInput').value = item.qty;
+      document.getElementById('itemMinInput').value = item.min ?? 10;
+      showModal('itemModal');
+    }
+
+    function saveItemForm() {
+      const idVal = document.getElementById('editItemId').value;
+      const name = document.getElementById('itemNameInput').value.trim();
+      const category = document.getElementById('itemCatInput').value.trim() || 'عام';
+      const unit = document.getElementById('itemUnitInput').value.trim() || 'قطعة';
+      const qty = parseFloat(document.getElementById('itemQtyInput').value);
+      const min = parseFloat(document.getElementById('itemMinInput').value) || 0;
+      if (!name || isNaN(qty)) { showToast('أدخل اسم الصنف والرصيد بشكل صحيح'); return; }
+      if (idVal) {
+        const item = items.find(i => i.id === Number(idVal));
+        if (item) {
+          const before = Number(item.qty) || 0;
+          item.name = name; item.category = category; item.unit = unit; item.qty = qty; item.min = min;
+          if (before !== qty) recordLog(item, qty > before ? 'إضافة' : 'صرف', Math.abs(qty - before), before, qty);
+          showToast('تم تعديل الصنف بنجاح');
+        }
+      } else {
+        const newId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
+        items.push({ id: newId, name, category, unit, qty, min });
+        showToast('تمت إضافة الصنف بنجاح');
+      }
+      saveAll(); closeModal('itemModal'); renderAll();
+    }
+
+    function deleteItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item || !confirm(`هل أنت متأكد من حذف "${item.name}"؟`)) return;
+      items = items.filter(i => i.id !== id);
+      saveAll(); renderAll(); showToast('تم حذف الصنف');
+    }
+
+    function openAdjustModal(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('adjustItemId').value = item.id;
+      document.getElementById('adjustItemName').textContent = `${item.name} (الحالي: ${item.qty} ${item.unit || 'قطعة'})`;
+      document.getElementById('adjustQtyInput').value = '';
+      setAdjustType('out');
+      showModal('adjustModal');
+    }
+
+    function setAdjustType(t) {
+      currentAdjustType = t;
+      document.getElementById('adjTypeOut').className = t === 'out' ? 'py-2 rounded-xl text-sm font-bold bg-rose-600 text-white' : 'py-2 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-800';
+      document.getElementById('adjTypeIn').className = t === 'in' ? 'py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white' : 'py-2 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-800';
+    }
+
+    function confirmCustomAdjust() {
+      const id = Number(document.getElementById('adjustItemId').value);
+      const qty = parseFloat(document.getElementById('adjustQtyInput').value);
+      const item = items.find(i => i.id === id);
+      if (!item || isNaN(qty) || qty <= 0) { showToast('أدخل كمية صحيحة'); return; }
+      if (currentAdjustType === 'out' && qty > item.qty * 0.2 && !confirm(`تنبيه: الكمية (${qty}) أكبر من 20% من رصيد الصنف (${item.qty}). متابعة؟`)) return;
+      quickAdjust(id, currentAdjustType === 'out' ? -qty : qty);
+      closeModal('adjustModal');
+    }
+
+    function renderLogs() {
+      const box = document.getElementById('logsList');
+      box.innerHTML = logs.length === 0
+        ? `<div class="glass rounded-3xl p-6 text-center text-sm text-slate-500">لا توجد حركات مسجلة</div>`
+        : logs.map(l => {
+          const isOut = l.type === 'صرف';
+          return `
+            <div class="glass rounded-2xl p-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold">${l.itemName}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${l.date} • ${l.time} | من ${l.before} ← ${l.after}</div>
+                <div class="flex items-center gap-3 mt-1.5">
+                  <button onclick="openEditLogModal(${l.id})" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">✏️ تعديل</button>
+                  <button onclick="deleteLog(${l.id})" class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">🗑️ حذف</button>
+                </div>
+              </div>
+              <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-xl ${isOut ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">
+                ${isOut ? 'صرف -' : 'إضافة +'}${l.qty}
+              </span>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function openEditLogModal(id) {
+      const log = logs.find(l => l.id === id);
+      if (!log) return;
+      document.getElementById('editLogId').value = log.id;
+      document.getElementById('editLogType').value = log.type;
+      document.getElementById('editLogQty').value = log.qty;
+      showModal('editLogModal');
+    }
+
+    function saveLogEdit() {
+      const id = Number(document.getElementById('editLogId').value);
+      const log = logs.find(l => l.id === id);
+      if (!log) return;
+      const newType = document.getElementById('editLogType').value;
+      const newQty = parseFloat(document.getElementById('editLogQty').value);
+      if (isNaN(newQty) || newQty <= 0) return;
+      const item = items.find(i => i.id === log.itemId);
+      if (item) {
+        item.qty = Number((Number(item.qty) + (log.type === 'صرف' ? log.qty : -log.qty)).toFixed(2));
+        log.before = item.qty;
+        item.qty = Number((item.qty + (newType === 'صرف' ? -newQty : newQty)).toFixed(2));
+        log.after = item.qty;
+      }
+      log.type = newType; log.qty = newQty;
+      saveAll(); closeModal('editLogModal'); renderAll(); showToast('تم تعديل الحركة');
+    }
+
+    function deleteLog(id) {
+      const log = logs.find(l => l.id === id);
+      if (!log) return;
+      if (confirm('هل تريد عكس تأثير هذه الحركة على رصيد المخزن عند الحذف؟')) {
+        const item = items.find(i => i.id === log.itemId);
+        if (item) item.qty = Number((Number(item.qty) + (log.type === 'صرف' ? log.qty : -log.qty)).toFixed(2));
+      }
+      logs = logs.filter(l => l.id !== id);
+      saveAll(); renderAll(); showToast('تم حذف الحركة');
+    }
+
+    function undoLastLog() {
+      if (!logs.length) { showToast('لا توجد حركات للتراجع عنها'); return; }
+      const last = logs.shift();
+      const item = items.find(i => i.id === last.itemId);
+      if (item) item.qty = Number((Number(item.qty) + (last.type === 'صرف' ? last.qty : -last.qty)).toFixed(2));
+      saveAll(); renderAll(); showToast(`تم التراجع عن: ${last.itemName}`);
+    }
+
+    function clearAllLogsPrompt() {
+      if (!confirm('هل تريد مسح سجل الحركات بالكامل؟')) return;
+      logs = []; saveAll(); renderAll(); showToast('تم مسح السجل');
+    }
+
+    function closeDaySnapshot() {
+      const totalQty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      const todayStr = getTodayDate();
+      const todayLogs = logs.filter(l => l.date === todayStr);
+      archive.unshift({
+        id: Date.now(), date: todayStr, time: getNowTime(), itemsCount: items.length, totalQty,
+        totalOut: todayLogs.filter(l => l.type === 'صرف').reduce((s, l) => s + (Number(l.qty) || 0), 0),
+        totalIn: todayLogs.filter(l => l.type === 'إضافة').reduce((s, l) => s + (Number(l.qty) || 0), 0)
+      });
+      saveAll(); renderArchive(); showToast('تم إقفال جرد اليوم 🔒');
+    }
+
+    function renderArchive() {
+      const box = document.getElementById('archiveList');
+      box.innerHTML = archive.length === 0
+        ? `<div class="text-xs text-slate-500 text-center py-3">لا توجد إقفالات سابقة بعد</div>`
+        : archive.map(a => `
+          <div class="bg-slate-100/80 dark:bg-slate-800/70 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold">${a.date} • ${a.time}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">إجمالي: ${a.totalQty} | منصرف: ${a.totalOut} | مضاف: ${a.totalIn}</div>
+            </div>
+            <button onclick="deleteArchive(${a.id})" class="text-rose-600 text-xs font-bold">🗑️</button>
+          </div>
+        `).join('');
+    }
+
+    function deleteArchive(id) {
+      if (!confirm('حذف هذا الإقفال من الأرشيف؟')) return;
+      archive = archive.filter(a => a.id !== id); saveAll(); renderArchive();
+    }
+
+    function fillAiSample(txt) { document.getElementById('aiCommandInput').value = txt; }
+
+    function processAiCommand() {
+      const raw = (document.getElementById('aiCommandInput').value || '').trim();
+      const fb = document.getElementById('aiFeedback');
+      if (!raw) { showToast('اكتب أو قل أمراً أولاً'); return; }
+      const parts = raw.split(/\s+و(?=\d|نقص|اسحب|سحبنا|صرف|صرفنا|زود|اضف|أضف|ضيف)/);
+      const results = [];
+      parts.forEach(part => {
+        const numMatch = part.match(/(\d+(?:\.\d+)?)/);
+        if (!numMatch) return;
+        const qty = parseFloat(numMatch[1]);
+        const isAdd = /(زود|اضف|أضف|ضيف|وارد|استلام|رجع)/.test(part);
+        const isSub = /(نقص|اسحب|سحبنا|صرف|صرفنا|خصم|اطرح)/.test(part) || !isAdd;
+        let best = null, bestScore = 0;
+        items.forEach(item => {
+          const nLow = item.name.toLowerCase(), pLow = part.toLowerCase();
+          if (pLow.includes(nLow)) { best = item; bestScore = 999; return; }
+          let score = 0;
+          nLow.split(/\s+/).filter(w => w.length > 1).forEach(w => { if (pLow.includes(w)) score += w.length; });
+          if (score > bestScore && score >= 3) { bestScore = score; best = item; }
+        });
+        if (best) {
+          const before = Number(best.qty) || 0;
+          if (isSub && !isAdd) {
+            if (before >= qty) {
+              best.qty = Number((before - qty).toFixed(2));
+              recordLog(best, 'صرف', qty, before, best.qty);
+              results.push(`✅ تم صرف <b>${qty}</b> من <b>${best.name}</b> (${before} ← ${best.qty})`);
+            } else results.push(`⚠️ الرصيد لا يكفي لـ <b>${best.name}</b> (المتاح: ${before})`);
+          } else {
+            best.qty = Number((before + qty).toFixed(2));
+            recordLog(best, 'إضافة', qty, before, best.qty);
+            results.push(`✅ تم إضافة <b>${qty}</b> إلى <b>${best.name}</b> (${before} ← ${best.qty})`);
+          }
+        }
+      });
+      if (results.length) {
+        saveAll(); renderAll();
+        fb.className = 'rounded-2xl p-3 text-xs leading-relaxed bg-emerald-50 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200';
+        fb.innerHTML = results.join('<br/>');
+        document.getElementById('aiCommandInput').value = '';
+      } else {
+        fb.className = 'rounded-2xl p-3 text-xs leading-relaxed bg-amber-50 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200';
+        fb.innerHTML = 'لم أتمكن من مطابقة اسم الصنف والكمية.';
+      }
+      fb.classList.remove('hidden');
+    }
+
+    function startVoiceRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast('المتصفح لا يدعم الإدخال الصوتي'); return; }
+      const rec = new SR(); rec.lang = 'ar-EG';
+      const btn = document.getElementById('micBtn'); btn.textContent = '🔴...';
+      rec.onresult = e => { document.getElementById('aiCommandInput').value = e.results[0][0].transcript; processAiCommand(); };
+      rec.onerror = () => showToast('تعذر سماع الصوت');
+      rec.onend = () => { btn.innerHTML = '<span>🎙️</span><span>مايك</span>'; };
+      rec.start();
+    }
+
+    function exportToExcel() {
+      try {
+        if (typeof XLSX === 'undefined') { showToast('مكتبة الإكسل غير محملة'); return; }
+        const wb = XLSX.utils.book_new();
+        const today = getTodayDate();
+        const titleStyle = { font: { bold: true, sz: 14, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '0F172A' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+        const headerStyle = { font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E3A8A' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: { style: 'thin', color: { rgb: 'CBD5E1' } }, bottom: { style: 'thin', color: { rgb: 'CBD5E1' } }, left: { style: 'thin', color: { rgb: 'CBD5E1' } }, right: { style: 'thin', color: { rgb: 'CBD5E1' } } } };
+        const cellStyle = (zebra, align = 'center', bold = false) => ({ font: { bold, sz: 11, color: { rgb: '0F172A' } }, fill: { fgColor: { rgb: zebra ? 'F8FAFC' : 'FFFFFF' } }, alignment: { horizontal: align, vertical: 'center', wrapText: true }, border: { top: { style: 'thin', color: { rgb: 'CBD5E1' } }, bottom: { style: 'thin', color: { rgb: 'CBD5E1' } }, left: { style: 'thin', color: { rgb: 'CBD5E1' } }, right: { style: 'thin', color: { rgb: 'CBD5E1' } } } });
+        const totalStyle = { font: { bold: true, sz: 11, color: { rgb: '0F172A' } }, fill: { fgColor: { rgb: 'E2E8F0' } }, alignment: { horizontal: 'center', vertical: 'center' }, border: { top: { style: 'medium', color: { rgb: '0F172A' } }, bottom: { style: 'medium', color: { rgb: '0F172A' } }, left: { style: 'thin', color: { rgb: 'CBD5E1' } }, right: { style: 'thin', color: { rgb: 'CBD5E1' } } } };
+
+        const totalQty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
+        const s1Data = [
+          [`جرد المخزن | التاريخ: ${today}`, '', '', ''],
+          ['م', 'اسم الصنف', 'الكمية الحالية', 'الوحدة'],
+          ...items.map((item, idx) => [idx + 1, item.name, Number(item.qty) || 0, item.unit || 'قطعة']),
+          ['الإجمالي', `إجمالي عدد الأصناف: ${items.length}`, totalQty, 'وحدة']
+        ];
+        const ws1 = XLSX.utils.aoa_to_sheet(s1Data);
+        ws1['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
+        ws1['!cols'] = [{ wch: 8 }, { wch: 36 }, { wch: 16 }, { wch: 12 }];
+        ws1['!views'] = [{ rightToLeft: true }];
+        for (let r = 0; r < s1Data.length; r++) for (let c = 0; c < 4; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws1[addr]) ws1[addr] = { t: 's', v: '' };
+          ws1[addr].s = r === 0 ? titleStyle : r === 1 ? headerStyle : r === s1Data.length - 1 ? totalStyle : cellStyle(r % 2 === 1, c === 1 ? 'right' : 'center', c === 2);
+        }
+        XLSX.utils.book_append_sheet(wb, ws1, 'الأرصدة الحالية');
+
+        const s2Data = [
+          [`سجل الحركات اليومية | التاريخ: ${today}`, '', '', '', '', '', ''],
+          ['التاريخ', 'الوقت', 'اسم الصنف', 'النوع', 'الكمية', 'قبل', 'بعد'],
+          ...(logs.length ? logs.map(l => [l.date, l.time, l.itemName, l.type, Number(l.qty), Number(l.before), Number(l.after)]) : [['-', '-', 'لا توجد حركات مسجلة', '-', 0, 0, 0]])
+        ];
+        const ws2 = XLSX.utils.aoa_to_sheet(s2Data);
+        ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
+        ws2['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 36 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
+        ws2['!views'] = [{ rightToLeft: true }];
+        for (let r = 0; r < s2Data.length; r++) for (let c = 0; c < 7; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws2[addr]) ws2[addr] = { t: 's', v: '' };
+          ws2[addr].s = r === 0 ? titleStyle : r === 1 ? headerStyle : cellStyle(r % 2 === 1, c === 2 ? 'right' : 'center', c === 4);
+        }
+        XLSX.utils.book_append_sheet(wb, ws2, 'سجل الحركات اليومية');
+
+        const s3Data = [
+          [`أرشيف الإقفالات | التاريخ: ${today}`, '', '', '', ''],
+          ['التاريخ', 'الوقت', 'عدد الأصناف', 'إجمالي الكميات', 'منصرف اليوم'],
+          ...(archive.length ? archive.map(a => [a.date, a.time, a.itemsCount, a.totalQty, a.totalOut]) : [['-', '-', 0, 0, 0]])
+        ];
+        const ws3 = XLSX.utils.aoa_to_sheet(s3Data);
+        ws3['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+        ws3['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
+        ws3['!views'] = [{ rightToLeft: true }];
+        for (let r = 0; r < s3Data.length; r++) for (let c = 0; c < 5; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws3[addr]) ws3[addr] = { t: 's', v: '' };
+          ws3[addr].s = r === 0 ? titleStyle : r === 1 ? headerStyle : cellStyle(r % 2 === 1, 'center', false);
+        }
+        XLSX.utils.book_append_sheet(wb, ws3, 'أرشيف الإقفالات');
+
+        XLSX.writeFile(wb, `جرد_المخزن_${today.replace(/\//g, '-')}.xlsx`);
+        showToast('تم تصدير ملف الإكسل بنجاح 📊');
+      } catch (e) { console.error(e); showToast('حدث خطأ أثناء تصدير الإكسل'); }
+    }
+
+    function handleExcelImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const sheetName = wb.SheetNames.includes('الأرصدة الحالية') ? 'الأرصدة الحالية' : wb.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+          let headerIdx = -1, nameCol = -1, qtyCol = -1, unitCol = -1;
+          for (let r = 0; r < Math.min(10, rows.length); r++) {
+            const row = rows[r].map(v => String(v).trim());
+            const nIdx = row.findIndex(v => /(اسم الصنف|الصنف|الاسم|item|name)/i.test(v));
+            const qIdx = row.findIndex(v => /(الكمية|الرصيد|العدد|qty|quantity|stock)/i.test(v));
+            if (nIdx !== -1 && qIdx !== -1) { headerIdx = r; nameCol = nIdx; qtyCol = qIdx; unitCol = row.findIndex(v => /(الوحدة|unit)/i.test(v)); break; }
+          }
+          if (headerIdx === -1) { showToast('لم يتم العثور على أعمدة (اسم الصنف / الكمية)'); return; }
+          pendingExcelRows = [];
+          for (let r = headerIdx + 1; r < rows.length; r++) {
+            const name = String(rows[r][nameCol] || '').trim();
+            if (!name || name.includes('الإجمالي') || name.includes('اجمالي')) continue;
+            const qty = parseFloat(String(rows[r][qtyCol]).replace(/[^\d.-]/g, ''));
+            if (isNaN(qty)) continue;
+            pendingExcelRows.push({ name, qty, unit: unitCol !== -1 ? (String(rows[r][unitCol] || '').trim() || 'قطعة') : 'قطعة' });
+          }
+          if (!pendingExcelRows.length) { showToast('لا توجد أصناف صالحة في الملف'); return; }
+          document.getElementById('importPreviewSummary').innerHTML = `تم قراءة <strong>${pendingExcelRows.length}</strong> صنف من <strong>${sheetName}</strong>.`;
+          document.getElementById('importPreviewList').innerHTML = pendingExcelRows.map(p => {
+            const ex = items.find(i => i.name.trim() === p.name);
+            return `<div class="flex justify-between bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-1.5"><span class="font-bold truncate">${p.name}</span><span>${ex ? `${ex.qty} ← <b>${p.qty}</b>` : `<b class="text-emerald-600">جديد: ${p.qty}</b>`}</span></div>`;
+          }).join('');
+          showModal('importPreviewModal');
+        } catch (err) { showToast('خطأ في قراءة ملف الإكسل'); }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+
+    function confirmExcelImport() {
+      const mode = document.querySelector('input[name="importMode"]:checked').value;
+      if (mode === 'replace') {
+        items = pendingExcelRows.map((p, idx) => ({ id: idx + 1, name: p.name, category: 'عام', qty: p.qty, unit: p.unit, min: 10 }));
+      } else {
+        pendingExcelRows.forEach(p => {
+          const ex = items.find(i => i.name.trim() === p.name);
+          if (ex) {
+            const before = Number(ex.qty) || 0;
+            if (before !== p.qty) { ex.qty = p.qty; recordLog(ex, p.qty > before ? 'إضافة' : 'صرف', Math.abs(p.qty - before), before, p.qty); }
+          } else {
+            const newId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
+            items.push({ id: newId, name: p.name, category: 'عام', qty: p.qty, unit: p.unit, min: 10 });
+          }
+        });
+      }
+      saveAll(); closeModal('importPreviewModal'); renderAll(); showToast('تم استيراد شيت الإكسل ✅');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify({ items, logs, archive }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `jaradi_backup_${getTodayDate().replace(/\//g, '-')}.json`; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function handleJsonImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.items)) items = data.items;
+          if (Array.isArray(data.logs)) logs = data.logs;
+          if (Array.isArray(data.archive)) archive = data.archive;
+          saveAll(); renderAll(); showToast('تم استرجاع النسخة الاحتياطية');
+        } catch (err) { showToast('ملف JSON غير صالح'); }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetDefaultsPrompt() {
+      if (!confirm('هل تريد إعادة تحميل الـ 15 صنف الافتراضية؟')) return;
+      items = JSON.parse(JSON.stringify(DEFAULT_ITEMS)); saveAll(); renderAll(); showToast('تم استرجاع الأصناف الافتراضية');
+    }
+
+    function openWhatsappModal() { showModal('whatsappModal'); }
+    function shareWhatsapp(type) {
+      const today = getTodayDate();
+      const text = type === 'short'
+        ? `تقرير نواقص المخزن (${today}):\n` + (items.filter(i => i.qty <= i.min).map(i => `- ${i.name}: ${i.qty} ${i.unit || 'قطعة'}`).join('\n') || 'لا توجد نواقص حالياً.')
+        : `ملخص جرد المخزن (${today}):\n` + items.map(i => `- ${i.name}: ${i.qty} ${i.unit || 'قطعة'}`).join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      closeModal('whatsappModal');
+    }
+
+    function init() {
+      if (localStorage.getItem(KEY_THEME) === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('themeBtn').textContent = '☀️';
+      }
+      document.getElementById('headerDate').textContent = `تاريخ اليوم: ${getTodayDate()}`;
+      items = safeLoad(KEY_ITEMS, JSON.parse(JSON.stringify(DEFAULT_ITEMS)));
+      if (!items.length) items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      logs = safeLoad(KEY_LOGS, []);
+      archive = safeLoad(KEY_ARCHIVE, []);
+      renderAll();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
