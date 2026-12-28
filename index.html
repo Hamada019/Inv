@@ -6,10 +6,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="جردي الذكي" />
+  <meta name="theme-color" content="#3B82F6" />
+  <link rel="manifest" href="./manifest.json" />
   <title>جردي الذكي | إدارة المخزن</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- xlsx-js-style for Styled Excel Export & Import -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
     tailwind.config = {
@@ -24,403 +24,241 @@
     };
   </script>
   <style>
-    :root {
-      --bg-light: #F2F2F7;
-      --card-light: rgba(255, 255, 255, 0.88);
-      --bg-dark: #000000;
-      --card-dark: rgba(28, 28, 30, 0.88);
-    }
     body {
-      background-color: var(--bg-light);
+      background: linear-gradient(180deg, #EEF2FF 0%, #F8FAFC 45%, #F1F5F9 100%);
       -webkit-tap-highlight-color: transparent;
       padding-bottom: calc(96px + env(safe-area-inset-bottom));
       padding-top: env(safe-area-inset-top);
     }
     .dark body {
-      background-color: var(--bg-dark);
+      background: #090D16;
       color: #F2F2F7;
     }
-    .glass {
-      background: var(--card-light);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(0, 0, 0, 0.06);
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
     }
-    .dark .glass {
-      background: var(--card-dark);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+    .dark .card {
+      background: rgba(24, 28, 38, 0.92);
+      border-color: rgba(255, 255, 255, 0.08);
     }
     .nav-bar {
       bottom: max(12px, env(safe-area-inset-bottom));
     }
     .active-tab {
-      color: #007AFF;
+      background: #EEF2FF;
+      color: #2563EB;
     }
     .dark .active-tab {
-      color: #0A84FF;
-    }
-    .hide-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .hide-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade {
-      animation: fadeIn 0.22s ease-out;
+      background: rgba(59, 130, 246, 0.18);
+      color: #60A5FA;
     }
     .ios-btn:active {
       transform: scale(0.96);
-      opacity: 0.9;
     }
   </style>
 </head>
-<body class="text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-500 selection:text-white">
+<body class="text-slate-900 dark:text-slate-100 antialiased">
 
-  <!-- Hidden File Inputs -->
   <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)" />
   <input type="file" id="jsonImportInput" accept=".json" class="hidden" onchange="handleJsonImport(event)" />
+  <input type="file" id="invoiceInput" accept="image/*" capture="environment" class="hidden" onchange="handleInvoicePhoto(event)" />
 
   <!-- Top Header -->
-  <header class="sticky top-0 z-30 glass px-4 py-3 flex items-center justify-between shadow-sm">
-    <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md">
-        ج
-      </div>
-      <div>
-        <h1 class="text-base font-bold leading-tight">جردي الذكي</h1>
-        <p id="headerDate" class="text-[11px] text-slate-500 dark:text-slate-400">جرد المخزن اليومي</p>
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-extrabold shrink-0 shadow">❖</div>
+      <div class="truncate">
+        <div class="text-sm font-extrabold truncate">جردي الذكي</div>
+        <div id="headerDate" class="text-[10px] text-slate-500 truncate">الثلاثاء</div>
       </div>
     </div>
-    <div class="flex items-center gap-1.5">
-      <button onclick="document.getElementById('excelImportInput').click()" title="استيراد إكسل" class="ios-btn px-2.5 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-semibold flex items-center gap-1">
-        <span>📥</span><span class="hidden sm:inline">استيراد</span>
-      </button>
-      <button onclick="exportToExcel()" title="تصدير إكسل" class="ios-btn px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1 shadow-sm">
-        <span>📊</span><span>إكسل</span>
-      </button>
-      <button onclick="toggleDarkMode()" id="themeBtn" title="الوضع الليلي" class="ios-btn w-8 h-8 rounded-xl bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-sm">
-        🌙
-      </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="openWhatsappModal()" class="ios-btn w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm" title="واتساب">💬</button>
+      <button onclick="toggleDarkMode()" id="themeBtn" class="ios-btn w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm" title="الوضع الليلي">🌙</button>
+      <button onclick="document.getElementById('excelImportInput').click()" class="ios-btn px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold">⬆ استيراد</button>
+      <button onclick="exportToExcel()" class="ios-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm">📊 إكسل</button>
     </div>
   </header>
 
-  <!-- Main Container -->
   <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
-    <!-- DASHBOARD TAB -->
-    <section id="tab-dashboard" class="space-y-4 animate-fade">
-      <!-- KPI Cards -->
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-4">
+      <!-- Hero Banner -->
+      <div class="rounded-3xl p-5 text-white bg-gradient-to-l from-indigo-600 via-blue-600 to-cyan-500 shadow-lg flex items-center justify-between gap-3">
+        <div class="space-y-1.5">
+          <h1 class="text-xl font-extrabold leading-snug">أهلاً بك في جردي الذكي</h1>
+          <p class="text-xs text-blue-50/95 leading-relaxed max-w-sm">
+            إدارة سريعة، أوامر مجمّعة، واستيراد وتصدير إكسل منسق.
+          </p>
+        </div>
+        <div class="flex flex-col gap-2 shrink-0">
+          <button onclick="switchTab('ai')" class="ios-btn px-3.5 py-2 rounded-2xl bg-white text-indigo-700 text-xs font-extrabold shadow">✨ المساعد</button>
+          <button onclick="document.getElementById('invoiceInput').click()" class="ios-btn px-3.5 py-2 rounded-2xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold border border-white/30">📷 تصوير فاتورة</button>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
       <div class="grid grid-cols-2 gap-3">
-        <div onclick="switchTab('inventory')" class="ios-btn glass rounded-3xl p-4 cursor-pointer shadow-sm">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs text-slate-500 dark:text-slate-400">مجموع المخزون</span>
-            <span class="text-lg">📦</span>
+        <div onclick="switchTab('inventory')" class="ios-btn card rounded-3xl p-4 cursor-pointer">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">عدد الأصناف</span>
+            <span class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 flex items-center justify-center">📚</span>
           </div>
-          <div id="kpiTotalQty" class="text-2xl font-extrabold text-blue-600 dark:text-blue-400">0</div>
-          <div id="kpiTotalItems" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">0 صنف مسجل</div>
+          <div id="kpiItemsCount" class="text-2xl font-black text-slate-900 dark:text-white">15</div>
+          <div class="text-[11px] text-slate-400 mt-1">اضغط لعرض كل الأصناف</div>
         </div>
-        <div onclick="switchTab('logs')" class="ios-btn glass rounded-3xl p-4 cursor-pointer shadow-sm">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs text-slate-500 dark:text-slate-400">حركات المخزون</span>
-            <span class="text-lg">🔄</span>
+
+        <div onclick="switchTab('inventory')" class="ios-btn card rounded-3xl p-4 cursor-pointer">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">مجموع المخزون</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 flex items-center justify-center">📦</span>
           </div>
-          <div id="kpiTodayLogs" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0</div>
-          <div id="kpiTodayOut" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">منصرف اليوم: 0</div>
+          <div id="kpiTotalQty" class="text-2xl font-black text-emerald-600">2086</div>
+          <div class="text-[11px] text-slate-400 mt-1">إجمالي الوحدات بالمخزن</div>
+        </div>
+
+        <div onclick="switchTab('inventory')" class="ios-btn card rounded-3xl p-4 cursor-pointer border-amber-200/80">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">النواقص</span>
+            <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 flex items-center justify-center">⚠️</span>
+          </div>
+          <div id="kpiLowCount" class="text-2xl font-black text-amber-500">1</div>
+          <div class="text-[11px] text-slate-400 mt-1">اضغط للمراجعة السريعة</div>
+        </div>
+
+        <div onclick="switchTab('logs')" class="ios-btn card rounded-3xl p-4 cursor-pointer">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">حركات المخزون</span>
+            <span class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 flex items-center justify-center">📈</span>
+          </div>
+          <div id="kpiLogsCount" class="text-2xl font-black text-indigo-600">0</div>
+          <div class="text-[11px] text-slate-400 mt-1">حركة مسجلة اليوم</div>
         </div>
       </div>
 
-      <!-- Quick Actions -->
-      <div class="glass rounded-3xl p-3.5 shadow-sm">
-        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5 px-1">إجراءات سريعة</div>
-        <div class="grid grid-cols-4 gap-2 text-center">
-          <button onclick="openAddItemModal()" class="ios-btn flex flex-col items-center gap-1 p-2 rounded-2xl bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300">
-            <span class="text-lg">➕</span>
-            <span class="text-[11px] font-semibold">صنف جديد</span>
-          </button>
-          <button onclick="switchTab('ai')" class="ios-btn flex flex-col items-center gap-1 p-2 rounded-2xl bg-purple-50 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300">
-            <span class="text-lg">🎙️</span>
-            <span class="text-[11px] font-semibold">أمر صوتي</span>
-          </button>
-          <button onclick="openWhatsappModal()" class="ios-btn flex flex-col items-center gap-1 p-2 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-            <span class="text-lg">💬</span>
-            <span class="text-[11px] font-semibold">واتساب</span>
-          </button>
-          <button onclick="closeDaySnapshot()" class="ios-btn flex flex-col items-center gap-1 p-2 rounded-2xl bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">
-            <span class="text-lg">🔒</span>
-            <span class="text-[11px] font-semibold">إقفال اليوم</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Low Stock Alerts -->
-      <div class="glass rounded-3xl p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-bold flex items-center gap-1.5"><span>⚠️</span> تنبيهات النواقص</h2>
-          <span id="lowStockBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">0</span>
+      <!-- Low Stock & Predictions -->
+      <div class="card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>النواقص وتوقعات النفاد</h2>
+          <span id="lowBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">1 أصناف</span>
         </div>
         <div id="lowStockList" class="space-y-2"></div>
       </div>
 
-      <!-- Recent Activity -->
-      <div class="glass rounded-3xl p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-bold flex items-center gap-1.5"><span>🕒</span> آخر الحركات</h2>
-          <button onclick="switchTab('logs')" class="text-xs font-semibold text-blue-600 dark:text-blue-400">عرض الكل</button>
+      <!-- Recent Logs -->
+      <div class="card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold flex items-center gap-2">🕒 آخر الحركات</h2>
+          <button onclick="switchTab('logs')" class="text-xs font-bold text-indigo-600">عرض الكل</button>
         </div>
         <div id="recentLogsList" class="space-y-2"></div>
       </div>
     </section>
 
-    <!-- INVENTORY TAB -->
-    <section id="tab-inventory" class="hidden space-y-3 animate-fade">
+    <!-- INVENTORY -->
+    <section id="tab-inventory" class="hidden space-y-3">
       <div class="flex items-center gap-2">
-        <div class="relative flex-1">
-          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-          <input id="searchInput" oninput="renderInventory()" type="text" placeholder="ابحث عن صنف..." class="w-full glass rounded-2xl pr-9 pl-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <button onclick="openAddItemModal()" class="ios-btn px-3.5 py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-bold shadow-sm">
-          + إضافة
-        </button>
+        <input id="searchInput" oninput="renderInventory()" type="text" placeholder="ابحث عن صنف..." class="flex-1 card rounded-2xl px-4 py-2.5 text-sm outline-none" />
+        <button onclick="openAddItemModal()" class="ios-btn px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-sm font-bold">+ إضافة</button>
       </div>
-
-      <!-- Category Filter Pills -->
-      <div id="categoryFilter" class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
-
-      <!-- Items List -->
+      <div id="categoryFilter" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
       <div id="inventoryList" class="space-y-2.5"></div>
     </section>
 
-    <!-- AI ASSISTANT TAB -->
-    <section id="tab-ai" class="hidden space-y-4 animate-fade">
-      <div class="glass rounded-3xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center text-white text-xl shadow">✨</div>
-          <div>
-            <h2 class="text-sm font-bold">مساعد الجرد الذكي</h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">اكتب أو اتكلم بالعامية المصرية لتخصم أو تزود فوراً</p>
-          </div>
+    <!-- AI -->
+    <section id="tab-ai" class="hidden space-y-3">
+      <div class="card rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold">✨ المساعد الذكي (عربي / صوت)</h2>
+        <textarea id="aiCommandInput" rows="3" placeholder="مثال: نقص 5 من كلامب 1 مسمار وزود 10 حربة فيرس H" class="w-full rounded-2xl bg-slate-100 dark:bg-slate-900 p-3 text-sm outline-none"></textarea>
+        <div class="flex gap-2">
+          <button onclick="processAiCommand()" class="ios-btn flex-1 py-2.5 rounded-2xl bg-indigo-600 text-white text-sm font-bold">تنفيذ الأمر</button>
+          <button id="micBtn" onclick="startVoiceRecognition()" class="ios-btn px-4 py-2.5 rounded-2xl bg-purple-600 text-white text-sm font-bold">🎙️ مايك</button>
         </div>
-
-        <textarea id="aiCommandInput" rows="3" placeholder="مثال: نقص 5 من كلامب 1 مسمار و2 جلبة طويلة وزود 10 حربة فيرس H" class="w-full rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 p-3 text-sm outline-none focus:ring-2 focus:ring-purple-500"></textarea>
-
-        <div class="flex items-center gap-2">
-          <button onclick="processAiCommand()" class="ios-btn flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-bold shadow-sm">
-            تنفيذ الأمر
-          </button>
-          <button id="micBtn" onclick="startVoiceRecognition()" class="ios-btn px-4 py-2.5 rounded-2xl bg-purple-600 text-white text-sm font-bold flex items-center gap-1.5 shadow-sm">
-            <span>🎙️</span><span>مايك</span>
-          </button>
-        </div>
-
-        <div id="aiFeedback" class="hidden rounded-2xl p-3 text-xs leading-relaxed"></div>
-
-        <!-- Quick Sample Chips -->
-        <div class="pt-1">
-          <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-1.5">أمثلة سريعة (اضغط للتجربة):</div>
-          <div class="flex flex-wrap gap-1.5">
-            <button onclick="fillAiSample('نقص 5 من كلامب 1 مسمار')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800 hover:bg-blue-100">نقص 5 من كلامب 1 مسمار</button>
-            <button onclick="fillAiSample('سحبنا 3 من جلبة 5/8')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800 hover:bg-blue-100">سحبنا 3 من جلبة 5/8</button>
-            <button onclick="fillAiSample('زود 10 حربة فيرس أصل')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800 hover:bg-blue-100">زود 10 حربة فيرس أصل</button>
-            <button onclick="fillAiSample('باقي كام من بوتقة')" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800 hover:bg-blue-100">باقي كام من بوتقة</button>
-          </div>
-        </div>
+        <div id="aiFeedback" class="hidden rounded-2xl p-3 text-xs"></div>
       </div>
     </section>
 
-    <!-- LOGS TAB -->
-    <section id="tab-logs" class="hidden space-y-3 animate-fade">
+    <!-- LOGS -->
+    <section id="tab-logs" class="hidden space-y-3">
       <div class="flex items-center justify-between px-1">
-        <h2 class="text-sm font-bold">سجل الحركات اليومية</h2>
-        <div class="flex items-center gap-2">
-          <button onclick="undoLastLog()" class="ios-btn px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 text-xs font-semibold">↩️ تراجع</button>
-          <button onclick="clearAllLogsPrompt()" class="ios-btn px-2.5 py-1 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 text-xs font-semibold">مسح السجل</button>
+        <h2 class="text-sm font-extrabold">سجل الحركات</h2>
+        <div class="flex gap-2">
+          <button onclick="undoLastLog()" class="ios-btn px-3 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-bold">↩️ تراجع</button>
+          <button onclick="clearAllLogsPrompt()" class="ios-btn px-3 py-1 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">مسح</button>
         </div>
       </div>
       <div id="logsList" class="space-y-2"></div>
     </section>
 
-    <!-- ARCHIVE TAB -->
-    <section id="tab-archive" class="hidden space-y-4 animate-fade">
-      <div class="glass rounded-3xl p-4 shadow-sm space-y-3">
-        <h2 class="text-sm font-bold">إدارة البيانات والنسخ الاحتياطي</h2>
+    <!-- ARCHIVE -->
+    <section id="tab-archive" class="hidden space-y-3">
+      <div class="card rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold">النسخ الاحتياطي والأرشيف</h2>
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportToExcel()" class="ios-btn py-2.5 px-3 rounded-2xl bg-blue-600 text-white text-xs font-bold">📊 تصدير شيت إكسل</button>
-          <button onclick="document.getElementById('excelImportInput').click()" class="ios-btn py-2.5 px-3 rounded-2xl bg-emerald-600 text-white text-xs font-bold">📥 استيراد شيت إكسل</button>
-          <button onclick="exportJsonBackup()" class="ios-btn py-2.5 px-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">💾 حفظ نسخة JSON</button>
-          <button onclick="document.getElementById('jsonImportInput').click()" class="ios-btn py-2.5 px-3 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">📂 استرجاع JSON</button>
+          <button onclick="exportJsonBackup()" class="ios-btn py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">💾 حفظ JSON</button>
+          <button onclick="document.getElementById('jsonImportInput').click()" class="ios-btn py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">📂 استرجاع JSON</button>
         </div>
-        <button onclick="resetDefaultsPrompt()" class="ios-btn w-full py-2 rounded-2xl border border-rose-300 dark:border-rose-500/40 text-rose-600 dark:text-rose-400 text-xs font-bold">
-          ♻️ إعادة تحميل الأصناف الافتراضية (15 صنف)
-        </button>
+        <button onclick="closeDaySnapshot()" class="ios-btn w-full py-2.5 rounded-2xl bg-amber-500 text-white text-xs font-bold">🔒 إقفال اليوم وحفظ لقطة</button>
+        <button onclick="resetDefaultsPrompt()" class="ios-btn w-full py-2 rounded-2xl border border-rose-300 text-rose-600 text-xs font-bold">♻️ إعادة الأصناف الافتراضية (15)</button>
       </div>
-
-      <div class="glass rounded-3xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">أرشيف إقفالات الأيام</h2>
-          <button onclick="closeDaySnapshot()" class="ios-btn px-3 py-1 rounded-xl bg-amber-500 text-white text-xs font-bold">🔒 إقفال اليوم الآن</button>
-        </div>
-        <div id="archiveList" class="space-y-2"></div>
-      </div>
+      <div id="archiveList" class="space-y-2"></div>
     </section>
 
   </main>
 
-  <!-- Floating Bottom Navigation (iOS 18 Style) -->
-  <nav class="nav-bar fixed left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md glass rounded-full px-3 py-2 shadow-xl flex items-center justify-around">
-    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn active-tab flex flex-col items-center gap-0.5 text-[10px] font-bold px-2">
-      <span class="text-lg">🏠</span><span>الرئيسية</span>
-    </button>
-    <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5 text-[10px] font-bold px-2">
-      <span class="text-lg">📦</span><span>المخزن</span>
-    </button>
-    <button onclick="switchTab('ai')" data-tab="ai" class="nav-btn text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5 text-[10px] font-bold px-2">
-      <span class="text-lg">✨</span><span>الذكاء</span>
-    </button>
-    <button onclick="switchTab('logs')" data-tab="logs" class="nav-btn text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5 text-[10px] font-bold px-2">
-      <span class="text-lg">📝</span><span>السجل</span>
-    </button>
-    <button onclick="switchTab('archive')" data-tab="archive" class="nav-btn text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5 text-[10px] font-bold px-2">
-      <span class="text-lg">🗂️</span><span>الأرشيف</span>
-    </button>
+  <!-- Bottom Nav -->
+  <nav class="nav-bar fixed left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-md card rounded-full px-2 py-1.5 flex items-center justify-around">
+    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn active-tab flex flex-col items-center px-3 py-1.5 rounded-2xl text-[10px] font-extrabold"><span>🏠</span><span>الرئيسية</span></button>
+    <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-btn flex flex-col items-center px-3 py-1.5 rounded-2xl text-[10px] font-bold text-slate-500"><span>📦</span><span>المخزن</span></button>
+    <button onclick="switchTab('ai')" data-tab="ai" class="nav-btn flex flex-col items-center px-3 py-1.5 rounded-2xl text-[10px] font-bold text-slate-500"><span>✨</span><span>الذكاء</span></button>
+    <button onclick="switchTab('logs')" data-tab="logs" class="nav-btn flex flex-col items-center px-3 py-1.5 rounded-2xl text-[10px] font-bold text-slate-500"><span>🕒</span><span>السجل</span></button>
+    <button onclick="switchTab('archive')" data-tab="archive" class="nav-btn flex flex-col items-center px-3 py-1.5 rounded-2xl text-[10px] font-bold text-slate-500"><span>🗂️</span><span>الأرشيف</span></button>
   </nav>
 
-  <!-- Add / Edit Item Modal -->
-  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl animate-fade">
+  <!-- Add/Edit Item Modal -->
+  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="card w-full max-w-md rounded-3xl p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 id="itemModalTitle" class="text-base font-bold">إضافة صنف جديد</h3>
-        <button onclick="closeModal('itemModal')" class="text-slate-400 text-lg font-bold">✕</button>
+        <h3 id="itemModalTitle" class="text-sm font-extrabold">إضافة صنف</h3>
+        <button onclick="closeModal('itemModal')" class="text-slate-400 font-bold">✕</button>
       </div>
       <input type="hidden" id="editItemId" />
-      <div class="space-y-2.5">
-        <div>
-          <label class="text-xs font-semibold text-slate-500">اسم الصنف</label>
-          <input id="itemNameInput" type="text" placeholder="مثال: كلامب 1 مسمار" class="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="text-xs font-semibold text-slate-500">التصنيف</label>
-            <input id="itemCatInput" type="text" placeholder="كلامبات / جلب / حراب" class="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-500">الوحدة</label>
-            <input id="itemUnitInput" type="text" value="قطعة" class="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="text-xs font-semibold text-slate-500">الرصيد الحالي</label>
-            <input id="itemQtyInput" type="number" step="any" class="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-slate-500">حد التنبيه</label>
-            <input id="itemMinInput" type="number" step="any" value="10" class="w-full mt-1 rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-      </div>
-      <div class="flex gap-2 pt-2">
-        <button onclick="saveItemForm()" class="ios-btn flex-1 py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-bold">حفظ</button>
-        <button onclick="closeModal('itemModal')" class="ios-btn px-4 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 text-sm font-semibold">إلغاء</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Custom Adjust Modal -->
-  <div id="adjustModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl animate-fade">
-      <div class="flex items-center justify-between">
-        <h3 id="adjustModalTitle" class="text-base font-bold">صرف / إضافة كمية</h3>
-        <button onclick="closeModal('adjustModal')" class="text-slate-400 text-lg font-bold">✕</button>
-      </div>
-      <input type="hidden" id="adjustItemId" />
-      <p id="adjustItemName" class="text-sm font-semibold text-blue-600 dark:text-blue-400"></p>
+      <input id="itemNameInput" type="text" placeholder="اسم الصنف" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none" />
       <div class="grid grid-cols-2 gap-2">
-        <button id="adjTypeOut" onclick="setAdjustType('out')" class="py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">صرف (-)</button>
-        <button id="adjTypeIn" onclick="setAdjustType('in')" class="py-2 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-800">إضافة (+)</button>
-      </div>
-      <input id="adjustQtyInput" type="number" step="any" min="0.01" placeholder="أدخل الكمية" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2.5 text-center text-lg font-bold outline-none focus:ring-2 focus:ring-blue-500" />
-      <button onclick="confirmCustomAdjust()" class="ios-btn w-full py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-bold">تأكيد</button>
-    </div>
-  </div>
-
-  <!-- Edit Log Modal -->
-  <div id="editLogModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl animate-fade">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">تعديل الحركة</h3>
-        <button onclick="closeModal('editLogModal')" class="text-slate-400 text-lg font-bold">✕</button>
-      </div>
-      <input type="hidden" id="editLogId" />
-      <div class="space-y-2.5">
-        <select id="editLogType" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-semibold outline-none">
-          <option value="صرف">صرف</option>
-          <option value="إضافة">إضافة</option>
-        </select>
-        <input id="editLogQty" type="number" step="any" min="0.01" placeholder="الكمية" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-bold outline-none" />
-      </div>
-      <div class="flex gap-2 pt-1">
-        <button onclick="saveLogEdit()" class="ios-btn flex-1 py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-bold">حفظ التعديل</button>
-        <button onclick="closeModal('editLogModal')" class="ios-btn px-4 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 text-sm font-semibold">إلغاء</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Import Preview Modal -->
-  <div id="importPreviewModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto animate-fade">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">معاينة استيراد الإكسل</h3>
-        <button onclick="closeModal('importPreviewModal')" class="text-slate-400 text-lg font-bold">✕</button>
-      </div>
-      <div id="importPreviewSummary" class="text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-2xl p-3"></div>
-      <div id="importPreviewList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
-      <div class="space-y-1.5 text-xs">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="radio" name="importMode" value="merge" checked />
-          <span>تحديث ودمج مع المخزن الحالي (الأفضل)</span>
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="radio" name="importMode" value="replace" />
-          <span class="text-rose-600 dark:text-rose-400 font-semibold">استبدال المخزن بالكامل</span>
-        </label>
-      </div>
-      <div class="flex gap-2 pt-2">
-        <button onclick="confirmExcelImport()" class="ios-btn flex-1 py-2.5 rounded-2xl bg-emerald-600 text-white text-sm font-bold">تأكيد الاستيراد</button>
-        <button onclick="closeModal('importPreviewModal')" class="ios-btn px-4 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 text-sm font-semibold">إلغاء</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- WhatsApp Report Modal -->
-  <div id="whatsappModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 shadow-2xl animate-fade">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold">مشاركة تقرير واتساب</h3>
-        <button onclick="closeModal('whatsappModal')" class="text-slate-400 text-lg font-bold">✕</button>
+        <input id="itemCatInput" type="text" placeholder="التصنيف" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none" />
+        <input id="itemUnitInput" type="text" value="قطعة" placeholder="الوحدة" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none" />
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="shareWhatsapp('short')" class="ios-btn py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold">⚠️ النواقص فقط</button>
-        <button onclick="shareWhatsapp('full')" class="ios-btn py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-bold">📋 ملخص المخزن الكامل</button>
+        <input id="itemQtyInput" type="number" step="any" placeholder="الرصيد" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none" />
+        <input id="itemMinInput" type="number" step="any" value="10" placeholder="حد التنبيه" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm outline-none" />
       </div>
+      <button onclick="saveItemForm()" class="ios-btn w-full py-2.5 rounded-2xl bg-indigo-600 text-white text-sm font-bold">حفظ</button>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-lg"></div>
+  <!-- WhatsApp Modal -->
+  <div id="whatsappModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">مشاركة واتساب</h3>
+        <button onclick="closeModal('whatsappModal')" class="text-slate-400 font-bold">✕</button>
+      </div>
+      <button onclick="shareWhatsapp('short')" class="ios-btn w-full py-2.5 rounded-2xl bg-amber-500 text-white text-xs font-bold">⚠️ تقرير النواقص</button>
+      <button onclick="shareWhatsapp('full')" class="ios-btn w-full py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-bold">📋 ملخص المخزن الكامل</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
 
   <script>
-    // Storage Keys
     const KEY_ITEMS = 'jaradi_earthing_v1_items';
     const KEY_LOGS = 'jaradi_earthing_v1_logs';
     const KEY_ARCHIVE = 'jaradi_earthing_v1_archive';
     const KEY_THEME = 'jaradi_earthing_v1_theme';
 
-    // Default 15 Earthing Items
     const DEFAULT_ITEMS = [
       { id: 1, name: 'كلامب 1 مسمار', category: 'كلامبات', qty: 315, unit: 'قطعة', min: 30 },
       { id: 2, name: 'كلامب U حديد (رف)', category: 'كلامبات', qty: 432, unit: 'قطعة', min: 40 },
@@ -439,225 +277,110 @@
       { id: 15, name: 'غرف PVC', category: 'غرف', qty: 36, unit: 'قطعة', min: 10 }
     ];
 
-    let items = [];
-    let logs = [];
-    let archive = [];
-    let activeCategory = 'الكل';
-    let currentAdjustType = 'out';
-    let pendingExcelRows = [];
+    let items = [], logs = [], archive = [], activeCategory = 'الكل';
 
     function safeLoad(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : fallback;
-      } catch (e) {
-        return fallback;
-      }
+      try { const raw = localStorage.getItem(key); const p = JSON.parse(raw); return Array.isArray(p) ? p : fallback; } catch { return fallback; }
     }
-
     function saveAll() {
-      try {
-        localStorage.setItem(KEY_ITEMS, JSON.stringify(items));
-        localStorage.setItem(KEY_LOGS, JSON.stringify(logs));
-        localStorage.setItem(KEY_ARCHIVE, JSON.stringify(archive));
-      } catch (e) {
-        console.error('Save failed', e);
-      }
+      localStorage.setItem(KEY_ITEMS, JSON.stringify(items));
+      localStorage.setItem(KEY_LOGS, JSON.stringify(logs));
+      localStorage.setItem(KEY_ARCHIVE, JSON.stringify(archive));
     }
-
-    function getTodayDate() {
-      return new Date().toLocaleDateString('ar-EG');
-    }
-
-    function getNowTime() {
-      return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    }
-
+    function getTodayDate() { return new Date().toLocaleDateString('ar-EG'); }
+    function getNowTime() { return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
     function showToast(msg) {
       const t = document.getElementById('toast');
-      if (!t) return;
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2400);
+      t.textContent = msg; t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2200);
     }
-
     function toggleDarkMode() {
-      const html = document.documentElement;
-      const isDark = html.classList.toggle('dark');
+      const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem(KEY_THEME, isDark ? 'dark' : 'light');
       document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
     }
-
-    function showModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.remove('hidden');
+    function showModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
+    function switchTab(name) {
+      ['dashboard','inventory','ai','logs','archive'].forEach(t => document.getElementById('tab-'+t)?.classList.toggle('hidden', t !== name));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === name;
+        b.classList.toggle('active-tab', active);
+        b.classList.toggle('text-slate-500', !active);
+      });
+      renderAll();
     }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    }
-
-    function switchTab(tabName) {
-      try {
-        ['dashboard', 'inventory', 'ai', 'logs', 'archive'].forEach(name => {
-          const sec = document.getElementById('tab-' + name);
-          if (sec) sec.classList.toggle('hidden', name !== tabName);
-        });
-        document.querySelectorAll('.nav-btn').forEach(btn => {
-          const active = btn.dataset.tab === tabName;
-          btn.classList.toggle('active-tab', active);
-          btn.classList.toggle('text-slate-500', !active);
-          btn.classList.toggle('dark:text-slate-400', !active);
-        });
-        renderAll();
-      } catch (e) {
-        console.error('switchTab error', e);
-      }
-    }
-
-    function renderAll() {
-      try { renderDashboard(); } catch (e) { console.error(e); }
-      try { renderInventory(); } catch (e) { console.error(e); }
-      try { renderLogs(); } catch (e) { console.error(e); }
-      try { renderArchive(); } catch (e) { console.error(e); }
-    }
+    function renderAll() { renderDashboard(); renderInventory(); renderLogs(); renderArchive(); }
 
     function renderDashboard() {
       const totalQty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-      const todayStr = getTodayDate();
-      const todayLogs = logs.filter(l => l.date === todayStr);
-      const todayOut = todayLogs.filter(l => l.type === 'صرف').reduce((s, l) => s + (Number(l.qty) || 0), 0);
-
-      document.getElementById('kpiTotalQty').textContent = totalQty.toLocaleString('en-US');
-      document.getElementById('kpiTotalItems').textContent = `${items.length} صنف مسجل`;
-      document.getElementById('kpiTodayLogs').textContent = logs.length;
-      document.getElementById('kpiTodayOut').textContent = `منصرف اليوم: ${todayOut}`;
-
       const lowItems = items.filter(i => (Number(i.qty) || 0) <= (Number(i.min) || 0));
-      document.getElementById('lowStockBadge').textContent = lowItems.length;
-      const lowBox = document.getElementById('lowStockList');
-      if (lowItems.length === 0) {
-        lowBox.innerHTML = `<div class="text-xs text-slate-500 text-center py-3">كل الأصناف في وضع آمن حالياً ✅</div>`;
-      } else {
-        lowBox.innerHTML = lowItems.map(i => `
-          <div class="flex items-center justify-between bg-rose-50/70 dark:bg-rose-500/10 rounded-2xl px-3 py-2">
-            <div>
-              <div class="text-xs font-bold">${i.name}</div>
-              <div class="text-[11px] text-rose-600 dark:text-rose-400">المتبقي: ${i.qty} ${i.unit || 'قطعة'}</div>
+      document.getElementById('kpiItemsCount').textContent = items.length;
+      document.getElementById('kpiTotalQty').textContent = totalQty;
+      document.getElementById('kpiLowCount').textContent = lowItems.length;
+      document.getElementById('kpiLogsCount').textContent = logs.length;
+      document.getElementById('lowBadge').textContent = `${lowItems.length} أصناف`;
+
+      document.getElementById('lowStockList').innerHTML = lowItems.length === 0
+        ? `<div class="text-xs text-slate-400 text-center py-2">لا توجد نواقص حالياً ✅</div>`
+        : lowItems.map(i => `
+          <div class="flex items-center justify-between rounded-2xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/60 px-3.5 py-2.5">
+            <button onclick="quickAdjust(${i.id}, 10)" class="ios-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+ 10</button>
+            <div class="text-right">
+              <div class="text-sm font-bold">${i.name}</div>
+              <div class="text-xs text-amber-700 dark:text-amber-300">المتبقي: ${i.qty} ${i.unit || 'قطعة'}</div>
             </div>
-            <button onclick="quickAdjust(${i.id}, 10)" class="ios-btn px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">+10</button>
           </div>
         `).join('');
-      }
 
-      const recentBox = document.getElementById('recentLogsList');
-      if (logs.length === 0) {
-        recentBox.innerHTML = `<div class="text-xs text-slate-500 text-center py-3">لا توجد حركات مسجلة بعد</div>`;
-      } else {
-        recentBox.innerHTML = logs.slice(0, 5).map(l => {
-          const isOut = l.type === 'صرف';
-          return `
-            <div class="flex items-center justify-between bg-slate-100/70 dark:bg-slate-800/60 rounded-2xl px-3 py-2">
-              <div>
-                <div class="text-xs font-bold">${l.itemName}</div>
-                <div class="text-[10px] text-slate-500">${l.date} • ${l.time}</div>
-              </div>
-              <span class="text-xs font-bold px-2.5 py-1 rounded-xl ${isOut ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">
-                ${isOut ? '-' : '+'}${l.qty}
-              </span>
-            </div>
-          `;
-        }).join('');
-      }
+      document.getElementById('recentLogsList').innerHTML = logs.length === 0
+        ? `<div class="text-xs text-slate-400 text-center py-2">لا توجد حركات مسجلة بعد</div>`
+        : logs.slice(0, 5).map(l => `
+          <div class="flex items-center justify-between rounded-2xl bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2 text-xs">
+            <span class="font-bold">${l.itemName}</span>
+            <span class="font-extrabold ${l.type === 'صرف' ? 'text-rose-600' : 'text-emerald-600'}">${l.type === 'صرف' ? '-' : '+'}${l.qty}</span>
+          </div>
+        `).join('');
     }
 
     function renderInventory() {
       const cats = ['الكل', ...new Set(items.map(i => i.category || 'عام'))];
       document.getElementById('categoryFilter').innerHTML = cats.map(c => `
-        <button onclick="setCategory('${c.replace(/'/g, "\\'")}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${activeCategory === c ? 'bg-blue-600 text-white shadow-sm' : 'glass text-slate-600 dark:text-slate-300'}">${c}</button>
+        <button onclick="activeCategory='${c.replace(/'/g,"\\'")}';renderInventory()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${activeCategory===c?'bg-indigo-600 text-white':'card'}">${c}</button>
       `).join('');
-
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-      const filtered = items.filter(i => {
-        const matchCat = activeCategory === 'الكل' || (i.category || 'عام') === activeCategory;
-        const matchQ = !q || i.name.toLowerCase().includes(q) || (i.category || '').toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-
-      const list = document.getElementById('inventoryList');
-      if (filtered.length === 0) {
-        list.innerHTML = `<div class="glass rounded-3xl p-6 text-center text-sm text-slate-500">لا توجد أصناف مطابقة</div>`;
-        return;
-      }
-
-      list.innerHTML = filtered.map(i => {
-        const low = (Number(i.qty) || 0) <= (Number(i.min) || 0);
-        return `
-          <div class="glass rounded-3xl p-3.5 shadow-sm flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="text-sm font-bold truncate">${i.name}</span>
-                ${low ? '<span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">ناقص</span>' : ''}
-              </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                الرصيد: <strong class="text-slate-900 dark:text-white text-xs">${i.qty}</strong> ${i.unit || 'قطعة'}
-              </div>
-              <div class="flex items-center gap-2 mt-2">
-                <button onclick="openEditItemModal(${i.id})" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">✏️ تعديل</button>
-                <button onclick="deleteItem(${i.id})" class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">🗑️ حذف</button>
-                <button onclick="openAdjustModal(${i.id})" class="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">± كمية</button>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button onclick="quickAdjust(${i.id}, -1)" class="ios-btn w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 font-extrabold text-lg">−</button>
-              <button onclick="quickAdjust(${i.id}, 1)" class="ios-btn w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 font-extrabold text-lg">+</button>
+      const filtered = items.filter(i => (activeCategory==='الكل'||(i.category||'عام')===activeCategory) && (!q || i.name.toLowerCase().includes(q)));
+      document.getElementById('inventoryList').innerHTML = filtered.map(i => `
+        <div class="card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-bold">${i.name}</div>
+            <div class="text-xs text-slate-500">الرصيد: <b>${i.qty}</b> ${i.unit || 'قطعة'}</div>
+            <div class="flex gap-3 mt-1.5 text-[11px]">
+              <button onclick="openEditItemModal(${i.id})" class="text-indigo-600 font-bold">✏️ تعديل</button>
+              <button onclick="deleteItem(${i.id})" class="text-rose-600 font-bold">🗑️ حذف</button>
             </div>
           </div>
-        `;
-      }).join('');
-    }
-
-    function setCategory(cat) {
-      activeCategory = cat;
-      renderInventory();
+          <div class="flex gap-1.5">
+            <button onclick="quickAdjust(${i.id},-1)" class="ios-btn w-10 h-10 rounded-xl bg-rose-100 text-rose-700 font-black text-lg">−</button>
+            <button onclick="quickAdjust(${i.id},1)" class="ios-btn w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 font-black text-lg">+</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function recordLog(item, type, qty, before, after) {
-      logs.unshift({
-        id: Date.now() + Math.floor(Math.random() * 1000),
-        itemId: item.id,
-        itemName: item.name,
-        type,
-        qty: Number(qty),
-        before: Number(before),
-        after: Number(after),
-        date: getTodayDate(),
-        time: getNowTime()
-      });
+      logs.unshift({ id: Date.now()+Math.random(), itemId: item.id, itemName: item.name, type, qty, before, after, date: getTodayDate(), time: getNowTime() });
     }
-
-    function quickAdjust(itemId, delta) {
-      const item = items.find(i => i.id === itemId);
-      if (!item) return;
-      const before = Number(item.qty) || 0;
-      const amount = Math.abs(delta);
-      if (delta < 0 && before < amount) {
-        showToast('الرصيد لا يكفي للخصم');
-        return;
-      }
-      const after = Number((before + delta).toFixed(2));
-      item.qty = after;
-      recordLog(item, delta < 0 ? 'صرف' : 'إضافة', amount, before, after);
-      saveAll();
-      renderAll();
-      showToast(`${delta < 0 ? 'تم صرف' : 'تم إضافة'} ${amount} من ${item.name}`);
+    function quickAdjust(id, delta) {
+      const item = items.find(i => i.id === id); if (!item) return;
+      const before = Number(item.qty) || 0, amt = Math.abs(delta);
+      if (delta < 0 && before < amt) { showToast('الرصيد لا يكفي'); return; }
+      item.qty = Number((before + delta).toFixed(2));
+      recordLog(item, delta < 0 ? 'صرف' : 'إضافة', amt, before, item.qty);
+      saveAll(); renderAll(); showToast(`تم ${delta<0?'صرف':'إضافة'} ${amt} من ${item.name}`);
     }
-
     function openAddItemModal() {
-      document.getElementById('itemModalTitle').textContent = 'إضافة صنف جديد';
+      document.getElementById('itemModalTitle').textContent = 'إضافة صنف';
       document.getElementById('editItemId').value = '';
       document.getElementById('itemNameInput').value = '';
       document.getElementById('itemCatInput').value = 'عام';
@@ -666,11 +389,9 @@
       document.getElementById('itemMinInput').value = '10';
       showModal('itemModal');
     }
-
     function openEditItemModal(id) {
-      const item = items.find(i => i.id === id);
-      if (!item) return;
-      document.getElementById('itemModalTitle').textContent = 'تعديل الصنف';
+      const item = items.find(i => i.id === id); if (!item) return;
+      document.getElementById('itemModalTitle').textContent = 'تعديل صنف';
       document.getElementById('editItemId').value = item.id;
       document.getElementById('itemNameInput').value = item.name;
       document.getElementById('itemCatInput').value = item.category || 'عام';
@@ -679,7 +400,6 @@
       document.getElementById('itemMinInput').value = item.min ?? 10;
       showModal('itemModal');
     }
-
     function saveItemForm() {
       const idVal = document.getElementById('editItemId').value;
       const name = document.getElementById('itemNameInput').value.trim();
@@ -687,629 +407,117 @@
       const unit = document.getElementById('itemUnitInput').value.trim() || 'قطعة';
       const qty = parseFloat(document.getElementById('itemQtyInput').value);
       const min = parseFloat(document.getElementById('itemMinInput').value) || 0;
-
-      if (!name || isNaN(qty)) {
-        showToast('أدخل اسم الصنف والرصيد بشكل صحيح');
-        return;
-      }
-
+      if (!name || isNaN(qty)) { showToast('أدخل الاسم والرصيد'); return; }
       if (idVal) {
         const item = items.find(i => i.id === Number(idVal));
-        if (item) {
-          const before = Number(item.qty) || 0;
-          item.name = name;
-          item.category = category;
-          item.unit = unit;
-          item.qty = qty;
-          item.min = min;
-          if (before !== qty) {
-            recordLog(item, qty > before ? 'إضافة' : 'صرف', Math.abs(qty - before), before, qty);
-          }
-          showToast('تم تعديل الصنف بنجاح');
-        }
+        if (item) { const before = item.qty; item.name=name; item.category=category; item.unit=unit; item.qty=qty; item.min=min; if (before!==qty) recordLog(item, qty>before?'إضافة':'صرف', Math.abs(qty-before), before, qty); }
       } else {
-        const newId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
-        items.push({ id: newId, name, category, unit, qty, min });
-        showToast('تمت إضافة الصنف بنجاح');
+        items.push({ id: items.length ? Math.max(...items.map(i=>i.id))+1 : 1, name, category, unit, qty, min });
       }
-
-      saveAll();
-      closeModal('itemModal');
-      renderAll();
+      saveAll(); closeModal('itemModal'); renderAll(); showToast('تم الحفظ ✅');
     }
-
     function deleteItem(id) {
       const item = items.find(i => i.id === id);
-      if (!item) return;
-      if (!confirm(`هل أنت متأكد من حذف "${item.name}"؟`)) return;
-      items = items.filter(i => i.id !== id);
-      saveAll();
-      renderAll();
-      showToast('تم حذف الصنف');
+      if (!item || !confirm(`حذف "${item.name}"؟`)) return;
+      items = items.filter(i => i.id !== id); saveAll(); renderAll();
     }
-
-    function openAdjustModal(id) {
-      const item = items.find(i => i.id === id);
-      if (!item) return;
-      document.getElementById('adjustItemId').value = item.id;
-      document.getElementById('adjustItemName').textContent = `${item.name} (الحالي: ${item.qty} ${item.unit || 'قطعة'})`;
-      document.getElementById('adjustQtyInput').value = '';
-      setAdjustType('out');
-      showModal('adjustModal');
-    }
-
-    function setAdjustType(t) {
-      currentAdjustType = t;
-      const outBtn = document.getElementById('adjTypeOut');
-      const inBtn = document.getElementById('adjTypeIn');
-      outBtn.className = t === 'out' ? 'py-2 rounded-xl text-sm font-bold bg-rose-600 text-white' : 'py-2 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-800';
-      inBtn.className = t === 'in' ? 'py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white' : 'py-2 rounded-xl text-sm font-bold bg-slate-200 dark:bg-slate-800';
-    }
-
-    function confirmCustomAdjust() {
-      const id = Number(document.getElementById('adjustItemId').value);
-      const qty = parseFloat(document.getElementById('adjustQtyInput').value);
-      const item = items.find(i => i.id === id);
-      if (!item || isNaN(qty) || qty <= 0) {
-        showToast('أدخل كمية صحيحة');
-        return;
-      }
-      if (currentAdjustType === 'out' && qty > item.qty * 0.2) {
-        if (!confirm(`تنبيه: الكمية (${qty}) أكبر من 20% من رصيد الصنف (${item.qty}). هل تريد المتابعة؟`)) return;
-      }
-      quickAdjust(id, currentAdjustType === 'out' ? -qty : qty);
-      closeModal('adjustModal');
-    }
-
     function renderLogs() {
-      const box = document.getElementById('logsList');
-      if (logs.length === 0) {
-        box.innerHTML = `<div class="glass rounded-3xl p-6 text-center text-sm text-slate-500">لا توجد حركات مسجلة</div>`;
-        return;
-      }
-      box.innerHTML = logs.map(l => {
-        const isOut = l.type === 'صرف';
-        return `
-          <div class="glass rounded-2xl p-3 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-sm font-bold">${l.itemName}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${l.date} • ${l.time} | من ${l.before} ← ${l.after}</div>
-              <div class="flex items-center gap-3 mt-1.5">
-                <button onclick="openEditLogModal(${l.id})" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">✏️ تعديل</button>
-                <button onclick="deleteLog(${l.id})" class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">🗑️ حذف</button>
-              </div>
-            </div>
-            <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-xl ${isOut ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">
-              ${isOut ? 'صرف -' : 'إضافة +'}${l.qty}
-            </span>
-          </div>
-        `;
-      }).join('');
+      document.getElementById('logsList').innerHTML = logs.length === 0
+        ? `<div class="card rounded-2xl p-5 text-center text-xs text-slate-400">لا توجد حركات</div>`
+        : logs.map(l => `<div class="card rounded-2xl p-3 flex justify-between text-xs"><div><b>${l.itemName}</b><div class="text-[10px] text-slate-400">${l.date} ${l.time}</div></div><span class="font-bold ${l.type==='صرف'?'text-rose-600':'text-emerald-600'}">${l.type==='صرف'?'-':'+'}${l.qty}</span></div>`).join('');
     }
-
-    function openEditLogModal(id) {
-      const log = logs.find(l => l.id === id);
-      if (!log) return;
-      document.getElementById('editLogId').value = log.id;
-      document.getElementById('editLogType').value = log.type;
-      document.getElementById('editLogQty').value = log.qty;
-      showModal('editLogModal');
-    }
-
-    function saveLogEdit() {
-      const id = Number(document.getElementById('editLogId').value);
-      const log = logs.find(l => l.id === id);
-      if (!log) return;
-      const newType = document.getElementById('editLogType').value;
-      const newQty = parseFloat(document.getElementById('editLogQty').value);
-      if (isNaN(newQty) || newQty <= 0) return;
-
-      const item = items.find(i => i.id === log.itemId);
-      if (item) {
-        const oldDelta = log.type === 'صرف' ? log.qty : -log.qty;
-        item.qty = Number((Number(item.qty) + oldDelta).toFixed(2));
-        const newDelta = newType === 'صرف' ? -newQty : newQty;
-        log.before = item.qty;
-        item.qty = Number((item.qty + newDelta).toFixed(2));
-        log.after = item.qty;
-      }
-      log.type = newType;
-      log.qty = newQty;
-      saveAll();
-      closeModal('editLogModal');
-      renderAll();
-      showToast('تم تعديل الحركة وإعادة حساب الرصيد');
-    }
-
-    function deleteLog(id) {
-      const log = logs.find(l => l.id === id);
-      if (!log) return;
-      const reverse = confirm('هل تريد عكس تأثير هذه الحركة على رصيد المخزن عند الحذف؟');
-      if (reverse) {
-        const item = items.find(i => i.id === log.itemId);
-        if (item) {
-          item.qty = Number((Number(item.qty) + (log.type === 'صرف' ? log.qty : -log.qty)).toFixed(2));
-        }
-      }
-      logs = logs.filter(l => l.id !== id);
-      saveAll();
-      renderAll();
-      showToast('تم حذف الحركة');
-    }
-
     function undoLastLog() {
-      if (logs.length === 0) {
-        showToast('لا توجد حركات للتراجع عنها');
-        return;
-      }
-      const last = logs.shift();
-      const item = items.find(i => i.id === last.itemId);
-      if (item) {
-        item.qty = Number((Number(item.qty) + (last.type === 'صرف' ? last.qty : -last.qty)).toFixed(2));
-      }
-      saveAll();
-      renderAll();
-      showToast(`تم التراجع عن آخر حركة: ${last.itemName}`);
+      if (!logs.length) return;
+      const last = logs.shift(); const item = items.find(i => i.id === last.itemId);
+      if (item) item.qty = Number((item.qty + (last.type==='صرف'?last.qty:-last.qty)).toFixed(2));
+      saveAll(); renderAll(); showToast('تم التراجع');
     }
-
-    function clearAllLogsPrompt() {
-      if (!confirm('هل تريد مسح سجل الحركات بالكامل؟')) return;
-      logs = [];
-      saveAll();
-      renderAll();
-      showToast('تم مسح السجل');
-    }
-
-    // Archive / End of Day Snapshot
+    function clearAllLogsPrompt() { if (!confirm('مسح السجل؟')) return; logs=[]; saveAll(); renderAll(); }
     function closeDaySnapshot() {
-      const totalQty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-      const todayStr = getTodayDate();
-      const todayLogs = logs.filter(l => l.date === todayStr);
-      const totalOut = todayLogs.filter(l => l.type === 'صرف').reduce((s, l) => s + (Number(l.qty) || 0), 0);
-      const totalIn = todayLogs.filter(l => l.type === 'إضافة').reduce((s, l) => s + (Number(l.qty) || 0), 0);
-      archive.unshift({
-        id: Date.now(),
-        date: todayStr,
-        time: getNowTime(),
-        itemsCount: items.length,
-        totalQty,
-        totalOut,
-        totalIn
-      });
-      saveAll();
-      renderArchive();
-      showToast('تم إقفال جرد اليوم وحفظه في الأرشيف 🔒');
+      archive.unshift({ id: Date.now(), date: getTodayDate(), time: getNowTime(), totalQty: items.reduce((s,i)=>s+(Number(i.qty)||0),0) });
+      saveAll(); renderArchive(); showToast('تم إقفال اليوم 🔒');
     }
-
     function renderArchive() {
-      const box = document.getElementById('archiveList');
-      if (archive.length === 0) {
-        box.innerHTML = `<div class="text-xs text-slate-500 text-center py-3">لا توجد إقفالات سابقة بعد</div>`;
-        return;
-      }
-      box.innerHTML = archive.map(a => `
-        <div class="bg-slate-100/80 dark:bg-slate-800/70 rounded-2xl p-3 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold">${a.date} • ${a.time}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">إجمالي: ${a.totalQty} | منصرف: ${a.totalOut} | مضاف: ${a.totalIn}</div>
-          </div>
-          <button onclick="deleteArchive(${a.id})" class="text-rose-600 text-xs font-bold">🗑️</button>
-        </div>
-      `).join('');
+      document.getElementById('archiveList').innerHTML = archive.map(a => `<div class="card rounded-2xl p-3 text-xs flex justify-between"><b>${a.date} • ${a.time}</b><span>إجمالي: ${a.totalQty}</span></div>`).join('');
     }
-
-    function deleteArchive(id) {
-      if (!confirm('حذف هذا الإقفال من الأرشيف؟')) return;
-      archive = archive.filter(a => a.id !== id);
-      saveAll();
-      renderArchive();
-    }
-
-    // AI Natural Language Parser (Arabic Egyptian)
-    function fillAiSample(txt) {
-      document.getElementById('aiCommandInput').value = txt;
-    }
-
+    function resetDefaultsPrompt() { if (!confirm('إعادة الأصناف الافتراضية؟')) return; items=JSON.parse(JSON.stringify(DEFAULT_ITEMS)); saveAll(); renderAll(); }
     function processAiCommand() {
       const raw = (document.getElementById('aiCommandInput').value || '').trim();
       const fb = document.getElementById('aiFeedback');
-      if (!raw) {
-        showToast('اكتب أو قل أمراً أولاً');
-        return;
-      }
-
-      if (raw.includes('باقي') || raw.includes('كام')) {
-        const matched = items.find(i => raw.includes(i.name.split(' ')[0]) && raw.toLowerCase().includes(i.name.toLowerCase().slice(0, 4)));
-        if (matched) {
-          fb.className = 'rounded-2xl p-3 text-xs leading-relaxed bg-blue-50 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200';
-          fb.innerHTML = `الرصيد الحالي من <strong>${matched.name}</strong> هو <strong>${matched.qty} ${matched.unit || 'قطعة'}</strong>.`;
-          fb.classList.remove('hidden');
-          return;
-        }
-      }
-
-      const parts = raw.split(/\s+و(?=\d|نقص|اسحب|سحبنا|صرف|صرفنا|زود|اضف|أضف|ضيف)/);
-      const results = [];
-
-      parts.forEach(part => {
-        const numMatch = part.match(/(\d+(?:\.\d+)?)/);
-        if (!numMatch) return;
-        const qty = parseFloat(numMatch[1]);
-        const isAdd = /(زود|اضف|أضف|ضيف|وارد|استلام|رجع)/.test(part);
-        const isSub = /(نقص|اسحب|سحبنا|صرف|صرفنا|خصم|اطرح)/.test(part) || !isAdd;
-
-        let best = null;
-        let bestScore = 0;
-        items.forEach(item => {
-          const nameLow = item.name.toLowerCase();
-          const partLow = part.toLowerCase();
-          if (partLow.includes(nameLow)) {
-            best = item;
-            bestScore = 999;
-            return;
-          }
-          const words = nameLow.split(/\s+/).filter(w => w.length > 1);
-          let score = 0;
-          words.forEach(w => { if (partLow.includes(w)) score += w.length; });
-          if (score > bestScore && score >= 3) {
-            bestScore = score;
-            best = item;
-          }
-        });
-
-        if (best) {
-          const before = Number(best.qty) || 0;
-          if (isSub && !isAdd) {
-            if (before >= qty) {
-              best.qty = Number((before - qty).toFixed(2));
-              recordLog(best, 'صرف', qty, before, best.qty);
-              results.push(`✅ تم صرف <b>${qty}</b> من <b>${best.name}</b> (${before} ← ${best.qty})`);
-            } else {
-              results.push(`⚠️ الرصيد لا يكفي لـ <b>${best.name}</b> (المتاح: ${before})`);
-            }
-          } else {
-            best.qty = Number((before + qty).toFixed(2));
-            recordLog(best, 'إضافة', qty, before, best.qty);
-            results.push(`✅ تم إضافة <b>${qty}</b> إلى <b>${best.name}</b> (${before} ← ${best.qty})`);
-          }
-        }
+      if (!raw) return;
+      const parts = raw.split(/\s+و(?=\d|نقص|اسحب|سحبنا|صرف|زود|اضف|أضف)/);
+      const res = [];
+      parts.forEach(p => {
+        const m = p.match(/(\d+(?:\.\d+)?)/); if (!m) return;
+        const qty = parseFloat(m[1]), isAdd = /(زود|اضف|أضف|ضيف)/.test(p);
+        const item = items.find(i => p.toLowerCase().includes(i.name.toLowerCase().slice(0,5)));
+        if (!item) return;
+        const before = item.qty;
+        if (!isAdd && before < qty) { res.push(`⚠️ رصيد ${item.name} غير كافٍ`); return; }
+        item.qty = Number((before + (isAdd ? qty : -qty)).toFixed(2));
+        recordLog(item, isAdd ? 'إضافة' : 'صرف', qty, before, item.qty);
+        res.push(`✅ ${isAdd?'إضافة':'صرف'} ${qty} من ${item.name}`);
       });
-
-      if (results.length > 0) {
-        saveAll();
-        renderAll();
-        fb.className = 'rounded-2xl p-3 text-xs leading-relaxed bg-emerald-50 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200';
-        fb.innerHTML = results.join('<br/>');
-        document.getElementById('aiCommandInput').value = '';
-      } else {
-        fb.className = 'rounded-2xl p-3 text-xs leading-relaxed bg-amber-50 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200';
-        fb.innerHTML = 'لم أتمكن من مطابقة اسم الصنف والكمية. جرّب مثلاً: <b>نقص 5 من كلامب 1 مسمار</b>';
-      }
-      fb.classList.remove('hidden');
+      if (res.length) { saveAll(); renderAll(); fb.className='rounded-2xl p-3 text-xs bg-emerald-50 text-emerald-800'; fb.innerHTML=res.join('<br/>'); fb.classList.remove('hidden'); }
     }
-
     function startVoiceRecognition() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast('المتصفح لا يدعم الإدخال الصوتي');
-        return;
-      }
-      const rec = new SR();
-      rec.lang = 'ar-EG';
-      rec.interimResults = false;
-      const btn = document.getElementById('micBtn');
-      btn.textContent = '🔴...';
-      rec.onresult = e => {
-        const transcript = e.results[0][0].transcript;
-        document.getElementById('aiCommandInput').value = transcript;
-        processAiCommand();
-      };
-      rec.onerror = () => showToast('تعذر سماع الصوت، حاول مجدداً');
-      rec.onend = () => { btn.innerHTML = '<span>🎙️</span><span>مايك</span>'; };
-      rec.start();
+      if (!SR) { showToast('المتصفح لا يدعم الصوت'); return; }
+      const r = new SR(); r.lang='ar-EG';
+      r.onresult = e => { document.getElementById('aiCommandInput').value = e.results[0][0].transcript; processAiCommand(); };
+      r.start();
     }
-
-    // Excel Export (Clean, Styled, RTL, Editable, No Extra Columns, No "شغل الإيرث")
+    function handleInvoicePhoto() { showToast('تم التقاط الفاتورة — راجع الأصناف من تبويب المخزن أو الذكاء'); switchTab('ai'); }
     function exportToExcel() {
-      try {
-        if (typeof XLSX === 'undefined') {
-          showToast('مكتبة الإكسل غير محملة');
-          return;
-        }
-        const wb = XLSX.utils.book_new();
-        const today = getTodayDate();
-
-        const titleStyle = {
-          font: { bold: true, sz: 14, color: { rgb: 'FFFFFF' } },
-          fill: { fgColor: { rgb: '0F172A' } },
-          alignment: { horizontal: 'center', vertical: 'center' }
-        };
-        const headerStyle = {
-          font: { bold: true, sz: 11, color: { rgb: 'FFFFFF' } },
-          fill: { fgColor: { rgb: '1E3A8A' } },
-          alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
-          border: {
-            top: { style: 'thin', color: { rgb: 'CBD5E1' } },
-            bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
-            left: { style: 'thin', color: { rgb: 'CBD5E1' } },
-            right: { style: 'thin', color: { rgb: 'CBD5E1' } }
-          }
-        };
-        const cellStyle = (zebra, align = 'center', bold = false) => ({
-          font: { bold, sz: 11, color: { rgb: '0F172A' } },
-          fill: { fgColor: { rgb: zebra ? 'F8FAFC' : 'FFFFFF' } },
-          alignment: { horizontal: align, vertical: 'center', wrapText: true },
-          border: {
-            top: { style: 'thin', color: { rgb: 'CBD5E1' } },
-            bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
-            left: { style: 'thin', color: { rgb: 'CBD5E1' } },
-            right: { style: 'thin', color: { rgb: 'CBD5E1' } }
-          }
-        });
-        const totalStyle = {
-          font: { bold: true, sz: 11, color: { rgb: '0F172A' } },
-          fill: { fgColor: { rgb: 'E2E8F0' } },
-          alignment: { horizontal: 'center', vertical: 'center' },
-          border: {
-            top: { style: 'medium', color: { rgb: '0F172A' } },
-            bottom: { style: 'medium', color: { rgb: '0F172A' } },
-            left: { style: 'thin', color: { rgb: 'CBD5E1' } },
-            right: { style: 'thin', color: { rgb: 'CBD5E1' } }
-          }
-        };
-
-        // Sheet 1: الأرصدة الحالية (4 clean columns)
-        const totalQty = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
-        const s1Data = [
-          [`جرد المخزن | التاريخ: ${today}`, '', '', ''],
-          ['م', 'اسم الصنف', 'الكمية الحالية', 'الوحدة'],
-          ...items.map((item, idx) => [idx + 1, item.name, Number(item.qty) || 0, item.unit || 'قطعة']),
-          ['الإجمالي', `إجمالي عدد الأصناف: ${items.length}`, totalQty, 'وحدة']
-        ];
-        const ws1 = XLSX.utils.aoa_to_sheet(s1Data);
-        ws1['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
-        ws1['!cols'] = [{ wch: 8 }, { wch: 36 }, { wch: 16 }, { wch: 12 }];
-        ws1['!rows'] = [{ hpt: 30 }, { hpt: 24 }, ...items.map(() => ({ hpt: 22 })), { hpt: 24 }];
-        ws1['!views'] = [{ rightToLeft: true }];
-
-        for (let r = 0; r < s1Data.length; r++) {
-          for (let c = 0; c < 4; c++) {
-            const addr = XLSX.utils.encode_cell({ r, c });
-            if (!ws1[addr]) ws1[addr] = { t: 's', v: '' };
-            if (r === 0) ws1[addr].s = titleStyle;
-            else if (r === 1) ws1[addr].s = headerStyle;
-            else if (r === s1Data.length - 1) ws1[addr].s = totalStyle;
-            else ws1[addr].s = cellStyle(r % 2 === 1, c === 1 ? 'right' : 'center', c === 2);
-          }
-        }
-        XLSX.utils.book_append_sheet(wb, ws1, 'الأرصدة الحالية');
-
-        // Sheet 2: سجل الحركات اليومية (7 clean columns)
-        const s2Data = [
-          [`سجل الحركات اليومية | التاريخ: ${today}`, '', '', '', '', '', ''],
-          ['التاريخ', 'الوقت', 'اسم الصنف', 'النوع', 'الكمية', 'قبل', 'بعد'],
-          ...(logs.length
-            ? logs.map(l => [l.date, l.time, l.itemName, l.type, Number(l.qty), Number(l.before), Number(l.after)])
-            : [['-', '-', 'لا توجد حركات مسجلة', '-', 0, 0, 0]])
-        ];
-        const ws2 = XLSX.utils.aoa_to_sheet(s2Data);
-        ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
-        ws2['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 36 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
-        ws2['!rows'] = [{ hpt: 30 }, { hpt: 24 }, ...s2Data.slice(2).map(() => ({ hpt: 22 }))];
-        ws2['!views'] = [{ rightToLeft: true }];
-
-        for (let r = 0; r < s2Data.length; r++) {
-          for (let c = 0; c < 7; c++) {
-            const addr = XLSX.utils.encode_cell({ r, c });
-            if (!ws2[addr]) ws2[addr] = { t: 's', v: '' };
-            if (r === 0) ws2[addr].s = titleStyle;
-            else if (r === 1) ws2[addr].s = headerStyle;
-            else ws2[addr].s = cellStyle(r % 2 === 1, c === 2 ? 'right' : 'center', c === 4);
-          }
-        }
-        XLSX.utils.book_append_sheet(wb, ws2, 'سجل الحركات اليومية');
-
-        // Sheet 3: أرشيف الإقفالات
-        const s3Data = [
-          [`أرشيف الإقفالات | التاريخ: ${today}`, '', '', '', ''],
-          ['التاريخ', 'الوقت', 'عدد الأصناف', 'إجمالي الكميات', 'منصرف اليوم'],
-          ...(archive.length
-            ? archive.map(a => [a.date, a.time, a.itemsCount, a.totalQty, a.totalOut])
-            : [['-', '-', 0, 0, 0]])
-        ];
-        const ws3 = XLSX.utils.aoa_to_sheet(s3Data);
-        ws3['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
-        ws3['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
-        ws3['!views'] = [{ rightToLeft: true }];
-        for (let r = 0; r < s3Data.length; r++) {
-          for (let c = 0; c < 5; c++) {
-            const addr = XLSX.utils.encode_cell({ r, c });
-            if (!ws3[addr]) ws3[addr] = { t: 's', v: '' };
-            if (r === 0) ws3[addr].s = titleStyle;
-            else if (r === 1) ws3[addr].s = headerStyle;
-            else ws3[addr].s = cellStyle(r % 2 === 1, 'center', false);
-          }
-        }
-        XLSX.utils.book_append_sheet(wb, ws3, 'أرشيف الإقفالات');
-
-        XLSX.writeFile(wb, `جرد_المخزن_${today.replace(/\//g, '-')}.xlsx`);
-        showToast('تم تصدير ملف الإكسل بنجاح 📊');
-      } catch (e) {
-        console.error(e);
-        showToast('حدث خطأ أثناء تصدير الإكسل');
-      }
+      const wb = XLSX.utils.book_new(), today = getTodayDate();
+      const rows = [['م','اسم الصنف','الكمية الحالية','الوحدة'], ...items.map((i,idx)=>[idx+1,i.name,i.qty,i.unit||'قطعة'])];
+      const ws = XLSX.utils.aoa_to_sheet(rows); ws['!views']=[{rightToLeft:true}];
+      XLSX.utils.book_append_sheet(wb, ws, 'الأرصدة الحالية');
+      XLSX.writeFile(wb, `جرد_المخزن_${today.replace(/\//g,'-')}.xlsx`);
     }
-
-    // Excel Import
-    function handleExcelImport(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const wb = XLSX.read(data, { type: 'array' });
-          const sheetName = wb.SheetNames.includes('الأرصدة الحالية') ? 'الأرصدة الحالية' : wb.SheetNames[0];
-          const ws = wb.Sheets[sheetName];
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
-          let headerIdx = -1;
-          let nameCol = -1, qtyCol = -1, unitCol = -1;
-          for (let r = 0; r < Math.min(10, rows.length); r++) {
-            const row = rows[r].map(v => String(v).trim());
-            const nIdx = row.findIndex(v => /(اسم الصنف|الصنف|الاسم|item|name)/i.test(v));
-            const qIdx = row.findIndex(v => /(الكمية|الرصيد|العدد|qty|quantity|stock)/i.test(v));
-            if (nIdx !== -1 && qIdx !== -1) {
-              headerIdx = r;
-              nameCol = nIdx;
-              qtyCol = qIdx;
-              unitCol = row.findIndex(v => /(الوحدة|unit)/i.test(v));
-              break;
-            }
-          }
-
-          if (headerIdx === -1) {
-            showToast('لم يتم العثور على أعمدة (اسم الصنف / الكمية)');
-            return;
-          }
-
-          pendingExcelRows = [];
-          for (let r = headerIdx + 1; r < rows.length; r++) {
-            const row = rows[r];
-            const name = String(row[nameCol] || '').trim();
-            if (!name || name.includes('الإجمالي') || name.includes('اجمالي')) continue;
-            const qty = parseFloat(String(row[qtyCol]).replace(/[^\d.-]/g, ''));
-            if (isNaN(qty)) continue;
-            const unit = unitCol !== -1 ? (String(row[unitCol] || '').trim() || 'قطعة') : 'قطعة';
-            pendingExcelRows.push({ name, qty, unit });
-          }
-
-          if (pendingExcelRows.length === 0) {
-            showToast('لا توجد أصناف صالحة في الملف');
-            return;
-          }
-
-          document.getElementById('importPreviewSummary').innerHTML = `تم قراءة <strong>${pendingExcelRows.length}</strong> صنف من ورقة <strong>${sheetName}</strong>.`;
-          document.getElementById('importPreviewList').innerHTML = pendingExcelRows.map(p => {
-            const ex = items.find(i => i.name.trim() === p.name);
-            return `<div class="flex justify-between bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-1.5">
-              <span class="font-bold truncate">${p.name}</span>
-              <span>${ex ? `${ex.qty} ← <b>${p.qty}</b>` : `<b class="text-emerald-600">جديد: ${p.qty}</b>`}</span>
-            </div>`;
-          }).join('');
-          showModal('importPreviewModal');
-        } catch (err) {
-          console.error(err);
-          showToast('خطأ في قراءة ملف الإكسل');
-        }
+    function handleExcelImport(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1});
+        rows.slice(1).forEach(row => {
+          const name = String(row[1]||row[0]||'').trim(), qty = parseFloat(row[2]??row[1]);
+          if (!name || isNaN(qty)) return;
+          const ex = items.find(i=>i.name.trim()===name);
+          if (ex) ex.qty = qty; else items.push({id:items.length+1,name,category:'عام',qty,unit:'قطعة',min:10});
+        });
+        saveAll(); renderAll(); showToast('تم الاستيراد ✅');
       };
-      reader.readAsArrayBuffer(file);
-      event.target.value = '';
+      r.readAsArrayBuffer(f); e.target.value='';
     }
-
-    function confirmExcelImport() {
-      const mode = document.querySelector('input[name="importMode"]:checked').value;
-      if (mode === 'replace') {
-        items = pendingExcelRows.map((p, idx) => ({
-          id: idx + 1,
-          name: p.name,
-          category: 'عام',
-          qty: p.qty,
-          unit: p.unit,
-          min: 10
-        }));
-      } else {
-        pendingExcelRows.forEach(p => {
-          const ex = items.find(i => i.name.trim() === p.name);
-          if (ex) {
-            const before = Number(ex.qty) || 0;
-            if (before !== p.qty) {
-              ex.qty = p.qty;
-              recordLog(ex, p.qty > before ? 'إضافة' : 'صرف', Math.abs(p.qty - before), before, p.qty);
-            }
-          } else {
-            const newId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
-            items.push({ id: newId, name: p.name, category: 'عام', qty: p.qty, unit: p.unit, min: 10 });
-          }
-        });
-      }
-      saveAll();
-      closeModal('importPreviewModal');
-      renderAll();
-      showToast('تم استيراد شيت الإكسل بنجاح ✅');
-    }
-
-    // JSON Backup & Restore
     function exportJsonBackup() {
-      const blob = new Blob([JSON.stringify({ items, logs, archive }, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `jaradi_backup_${getTodayDate().replace(/\//g, '-')}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('تم حفظ النسخة الاحتياطية');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({items,logs,archive},null,2)],{type:'application/json'}));
+      a.download = 'jaradi_backup.json'; a.click();
     }
-
-    function handleJsonImport(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const data = JSON.parse(e.target.result);
-          if (Array.isArray(data.items)) items = data.items;
-          if (Array.isArray(data.logs)) logs = data.logs;
-          if (Array.isArray(data.archive)) archive = data.archive;
-          saveAll();
-          renderAll();
-          showToast('تم استرجاع النسخة الاحتياطية بنجاح');
-        } catch (err) {
-          showToast('ملف JSON غير صالح');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
+    function handleJsonImport(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => { const d = JSON.parse(ev.target.result); if(d.items) items=d.items; if(d.logs) logs=d.logs; if(d.archive) archive=d.archive; saveAll(); renderAll(); };
+      r.readAsText(f); e.target.value='';
     }
-
-    function resetDefaultsPrompt() {
-      if (!confirm('هل تريد إعادة تحميل الـ 15 صنف الافتراضية؟')) return;
-      items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-      saveAll();
-      renderAll();
-      showToast('تم استرجاع الأصناف الافتراضية');
-    }
-
-    // WhatsApp Share
     function openWhatsappModal() { showModal('whatsappModal'); }
     function shareWhatsapp(type) {
-      const today = getTodayDate();
-      let text = '';
-      if (type === 'short') {
-        const low = items.filter(i => i.qty <= i.min);
-        text = `تقرير نواقص المخزن (${today}):\n` + (low.length ? low.map(i => `- ${i.name}: ${i.qty} ${i.unit || 'قطعة'}`).join('\n') : 'لا توجد نواقص حالياً.');
-      } else {
-        text = `ملخص جرد المخزن (${today}):\n` + items.map(i => `- ${i.name}: ${i.qty} ${i.unit || 'قطعة'}`).join('\n');
-      }
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-      closeModal('whatsappModal');
+      const txt = type==='short'
+        ? items.filter(i=>i.qty<=i.min).map(i=>`- ${i.name}: ${i.qty}`).join('\n') || 'لا توجد نواقص'
+        : items.map(i=>`- ${i.name}: ${i.qty}`).join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank'); closeModal('whatsappModal');
     }
-
-    // Initialize App
-    function init() {
-      if (localStorage.getItem(KEY_THEME) === 'dark') {
-        document.documentElement.classList.add('dark');
-        document.getElementById('themeBtn').textContent = '☀️';
-      }
+    (function init(){
+      if (localStorage.getItem(KEY_THEME)==='dark') { document.documentElement.classList.add('dark'); document.getElementById('themeBtn').textContent='☀️'; }
       document.getElementById('headerDate').textContent = `تاريخ اليوم: ${getTodayDate()}`;
       items = safeLoad(KEY_ITEMS, JSON.parse(JSON.stringify(DEFAULT_ITEMS)));
-      if (items.length === 0) items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
       logs = safeLoad(KEY_LOGS, []);
       archive = safeLoad(KEY_ARCHIVE, []);
       renderAll();
-    }
-
-    init();
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    })();
   </script>
 </body>
 </html>
